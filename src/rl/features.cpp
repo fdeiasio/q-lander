@@ -3,7 +3,8 @@
 #include "features.hpp"
 #include "shared/math.hpp"
 
-Features Normalize(const Lander& l) {
+Features Normalize(const Lander& l)
+{
     const float h = kGroundHeight - l.y;
 
     const float landRange  = 1000;
@@ -19,8 +20,9 @@ Features Normalize(const Lander& l) {
     };
 }
 
-Features NormalizeSigned(const Lander& l) {
+Features NormalizeSigned(const Lander& l)
+{
     Features features = Normalize(l);
-    for (float& value : features) value = 2.0f * value - 1.0f;
+    for (float& value : features) { value = 2.0f * value - 1.0f; }
     return features;
 }

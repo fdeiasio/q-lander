@@ -6,7 +6,8 @@
 inline constexpr uint32_t kMasterSeed = 42;
 
 // One independent sequence per use, so changing one never shifts the others
-enum RngStream {
+enum RngStream
+{
     kStreamPlay       = 0,
     kStreamAgent      = 1,
     kStreamInit       = 2,
@@ -19,12 +20,14 @@ enum RngStream {
 // SplitMix64: seeding is one assignment (mt19937 + seed_seq cost ~18% of q training)
 // Steele, Lea, Flood, "Fast Splittable Pseudorandom Number Generators", OOPSLA 2014;
 // constants from https://prng.di.unimi.it/splitmix64.c
-struct SplitMix64 {
+struct SplitMix64
+{
     using result_type = uint64_t;
     static constexpr result_type min() { return 0; }
     static constexpr result_type max() { return UINT64_MAX; }
 
-    result_type operator()() {
+    result_type operator()()
+    {
         uint64_t z = (state += 0x9E3779B97F4A7C15ull);
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
@@ -34,7 +37,8 @@ struct SplitMix64 {
     uint64_t state;
 };
 
-class Rng {
+class Rng
+{
 public:
     explicit Rng(RngStream stream);
 

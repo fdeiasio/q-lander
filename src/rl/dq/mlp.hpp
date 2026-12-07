@@ -7,7 +7,8 @@
 #include "layer.hpp"
 #include "shared/rng.hpp"
 
-class Mlp {
+class Mlp
+{
 public:
     template <std::size_t N>
     Mlp(const std::array<std::size_t, N>& layerSizes, Rng& rng) : Mlp(layerSizes.data(), N, rng) {}

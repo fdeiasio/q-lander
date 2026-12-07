@@ -2,7 +2,8 @@
 #include "game/core.hpp"
 #include "render/rendering.hpp"
 
-int main() {
+int main()
+{
     const Renderer gameWindow;
 
     Rng landerRng{kStreamPlay};

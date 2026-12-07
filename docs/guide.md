@@ -27,7 +27,7 @@ The agent defaults to `q`. The build uses `-march=native`, so binaries only run 
 
 ```
 app/            one main per binary: game, train, eval, watch
-src/shared/     math helpers, RNG, logger
+src/shared/     math helpers, RNG
 src/game/       physics and win/loss rules (config.hpp holds every game constant)
 src/render/     raylib window and drawing
 src/rl/         what both agents share: actions, features, reward, evaluation

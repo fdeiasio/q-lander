@@ -1,16 +1,17 @@
+#include <cstdio>
 #include <cstring>
 
 #include "raylib.h"
 #include "render/rendering.hpp"
 #include "rl/dq/dqagent.hpp"
 #include "rl/q/qagent.hpp"
-#include "shared/logger.hpp"
 
 template <class AgentT>
-int Watch() {
+int Watch()
+{
     AgentT agent;
     if (!agent.Load()) {
-        logger::Error("cannot load %s (run make train first)", AgentT::kWeightsPath);
+        std::fprintf(stderr, "cannot load %s (run make train first)\n", AgentT::kWeightsPath);
         return 1;
     }
 
@@ -22,8 +23,7 @@ int Watch() {
     GameInput input;
     int frame = 0;
     while (!gameWindow.ShouldClose()) {
-        if (frame++ % kFrameSkip == 0)
-            input = kActions[agent.GreedyAction(lander)];
+        if (frame++ % kFrameSkip == 0) { input = kActions[agent.GreedyAction(lander)]; }
 
         if (lander.IsFinished() && IsKeyPressed(KEY_SPACE)) [[unlikely]] {
             lander = RandomLander(landerRng);
@@ -36,10 +36,11 @@ int Watch() {
     return 0;
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv)
+{
     const char* name = argc > 1 ? argv[1] : "q";
-    if (std::strcmp(name, "q")  == 0) return Watch<QAgent>();
-    if (std::strcmp(name, "dq") == 0) return Watch<DQAgent>();
-    logger::Error("unknown agent '%s' (use q or dq)", name);
+    if (std::strcmp(name, "q")  == 0) { return Watch<QAgent>(); }
+    if (std::strcmp(name, "dq") == 0) { return Watch<DQAgent>(); }
+    std::fprintf(stderr, "unknown agent '%s' (use q or dq)\n", name);
     return 1;
 }

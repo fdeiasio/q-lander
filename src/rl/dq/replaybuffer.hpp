@@ -6,7 +6,8 @@
 #include "rl/features.hpp"
 #include "shared/rng.hpp"
 
-struct Transition {
+struct Transition
+{
     Features    state;
     std::size_t action;
     float       reward;
@@ -14,13 +15,15 @@ struct Transition {
     bool        done;
 };
 
-class ReplayBuffer {
+class ReplayBuffer
+{
 public:
     ReplayBuffer(std::size_t capacity, Rng& rng) : capacity_(capacity), rng_(rng) { data_.reserve(capacity); }
 
-    void Push(const Transition& transition) {
-        if (data_.size() < capacity_) data_.push_back(transition);
-        else                          data_[next_] = transition;
+    void Push(const Transition& transition)
+    {
+        if (data_.size() < capacity_) { data_.push_back(transition); }
+        else { data_[next_] = transition; }
         next_ = (next_ + 1) % capacity_;
     }
 

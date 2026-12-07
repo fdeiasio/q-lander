@@ -5,14 +5,17 @@
 namespace {
 constexpr auto kShifts = [] {
     std::array<std::array<float, kDims>, q::kTilings> s{};
-    for (std::size_t t = 0; t < q::kTilings; t++)
-        for (std::size_t d = 0; d < kDims; d++)
+    for (std::size_t t = 0; t < q::kTilings; t++) {
+        for (std::size_t d = 0; d < kDims; d++) {
             s[t][d] = static_cast<float>((t * q::kShiftMul[d]) % q::kTilings) / q::kTilings;
+        }
+    }
     return s;
 }();
 }  // namespace
 
-TileCoder::Tiles TileCoder::Encode(const Features& f) {
+TileCoder::Tiles TileCoder::Encode(const Features& f)
+{
     Tiles tiles{};
     for (std::size_t t = 0; t < q::kTilings; t++) {
         std::size_t index = 0;

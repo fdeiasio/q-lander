@@ -9,7 +9,8 @@
 #include "qparams.hpp"
 #include "tilecoder.hpp"
 
-class QAgent {
+class QAgent
+{
 public:
     static constexpr int         kMaxEpisodes = q::kMaxEpisodes;
     static constexpr int         kReportEvery = q::kReportEvery;

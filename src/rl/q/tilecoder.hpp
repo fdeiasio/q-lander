@@ -6,7 +6,8 @@
 #include "rl/features.hpp"
 #include "qparams.hpp"
 
-class TileCoder {
+class TileCoder
+{
 public:
     using Tiles = std::array<std::size_t, q::kTilings>;
 

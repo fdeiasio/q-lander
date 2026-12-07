@@ -6,9 +6,11 @@
 #include "game/core.hpp"
 
 // Owns the window and the assets: raylib needs the window open before loading textures
-class Renderer {
+class Renderer 
+{
 public:
-    enum Sprite {
+    enum Sprite 
+    {
         kSpriteIdle,
         kSpriteThrust1,
         kSpriteThrust2,
@@ -25,7 +27,7 @@ public:
     void Draw(const Lander& lander) const;
 
 private:
-    Texture2D                            background_{};
-    std::vector<Texture2D>               sprites_ = std::vector<Texture2D>(kSpriteCount);
-    Font                                 font_{};
+    Texture2D              background_{};
+    std::vector<Texture2D> sprites_{};
+    Font                   font_{};
 };

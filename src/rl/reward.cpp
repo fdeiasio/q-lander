@@ -15,7 +15,8 @@ constexpr float kShapeVel    =  0.5f;
 constexpr float kShapeAngle  =  0.2f;
 
 // Zero on every winning landing (on the pad, under the speed and angle limits) and continuous everywhere
-float Potential(const Lander& l) {
+float Potential(const Lander& l)
+{
     const float dx   = std::max(0.0f, std::fabs(l.x - kPadCenter) - (kWinEnd - kWinStart) / 2);
     const float d    = std::hypot(dx, l.y - kGroundHeight) / kWorldWidth;
     const float v    = std::max(0.0f, std::hypot(l.vx, l.vy) - kVelThreshold) / kMaxSpeed;
@@ -25,9 +26,10 @@ float Potential(const Lander& l) {
 
 }  // namespace
 
-float Reward(const Lander& prev, const Lander& next, float gammaSkip) {
+float Reward(const Lander& prev, const Lander& next, float gammaSkip)
+{
     float r = kRewardStep * kFrameSkip + gammaSkip * Potential(next) - Potential(prev);
-    if (next.status == Status::Won)       r += kRewardWin;
-    else if (next.status == Status::Lost) r += kRewardCrash;
+    if (next.status == Status::Won) { r += kRewardWin; }
+    else if (next.status == Status::Lost) { r += kRewardCrash; }
     return r;
 }

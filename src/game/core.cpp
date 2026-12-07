@@ -7,14 +7,16 @@ namespace {
 
 constexpr float kDegToRad = 3.14159265358979f / 180.0f;
 
-void Rotate(Lander& l, GameInput input) {
+void Rotate(Lander& l, GameInput input) 
+{
     if (input.left)  { l.theta -= kTorque; }
     if (input.right) { l.theta += kTorque; }
 
     l.theta = std::clamp(l.theta, -kMaxAngle, kMaxAngle);
 }
 
-void Move(Lander& l, GameInput input) {
+void Move(Lander& l, GameInput input) 
+{
     const float thrust  = input.thrust && l.HasFuel() ? kThrust : 0;
     const float radians = l.theta * kDegToRad;
     const float ax      = thrust * std::sin(radians);
@@ -34,11 +36,13 @@ void Move(Lander& l, GameInput input) {
     l.y = std::min(l.y, kGroundHeight);
 }
 
-void UpdateFuel(Lander& l, GameInput input) {
+void UpdateFuel(Lander& l, GameInput input) 
+{
     if (input.thrust && l.HasFuel()) { --l.fuel; }
 }
 
-Status NextStatus(const Lander& l, GameInput input) {
+Status NextStatus(const Lander& l, GameInput input) 
+{
     if (l.IsOutOfBounds()) { return Status::Lost; }
 
     if (l.HasTouchedDown()) {
@@ -49,6 +53,7 @@ Status NextStatus(const Lander& l, GameInput input) {
     }
 
     if (input.thrust && l.HasFuel()) { return Status::Active; }
+    
     return Status::Idle;
 }
 
@@ -62,14 +67,17 @@ bool Lander::IsOutOfBounds() const  { return x < 0 || x > kWorldWidth || y < 0; 
 bool Lander::IsTooFast() const      { return std::hypot(vx, vy) >= kVelThreshold; }
 bool Lander::IsTooAngled() const    { return std::fabs(theta) >= kAngleThreshold; }
 
-Lander RandomLander(Rng& rng) {
+Lander RandomLander(Rng& rng) 
+{
     const float x = rng.Uniform(kLanderMinX, kLanderMaxX);
     const float y = rng.Uniform(kLanderMinY, kLanderMaxY);
+    
     return Lander{x, y};
 }
 
-void Lander::Update(GameInput input) {
-    if (IsFinished()) return;
+void Lander::Update(GameInput input) 
+{
+    if (IsFinished()) { return; }
 
     Rotate(*this, input);
     Move(*this, input);
@@ -77,6 +85,7 @@ void Lander::Update(GameInput input) {
     status = NextStatus(*this, input);
 }
 
-void Lander::Update(GameInput input, int frames) {
-    for (int i = 0; i < frames; i++) Update(input);
+void Lander::Update(GameInput input, int frames) 
+{
+    for (int i = 0; i < frames; i++) { Update(input); }
 }

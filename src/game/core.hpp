@@ -5,13 +5,15 @@
 
 enum class Status { Idle, Active, Lost, Won };
 
-struct GameInput {
+struct GameInput 
+{
     bool left   = false;
     bool right  = false;
     bool thrust = false;
 };
 
-struct Lander {
+struct Lander 
+{
     float    x      = 0;
     float    y      = 0;
     float    vx     = 0;

@@ -6,7 +6,8 @@
 
 #include "shared/rng.hpp"
 
-class Layer {
+class Layer 
+{
 public:
     Layer(std::size_t inputSize, std::size_t outputSize, Rng& rng, bool useRelu = true);
 
