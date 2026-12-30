@@ -11,7 +11,7 @@ Code: `src/rl/q/`. Parameters: `qparams.hpp`. The shared environment (features, 
 **Update** (one per decision):
 
 ```
-δ = r + γ_skip · max_a' Q(s', a') − Q(s, a)        (no max term if the episode ended)
+δ = r + γ · max_a' Q(s', a') − Q(s, a)             (no max term if the episode ended)
 w[a][tile] += α / kTilings · δ                     for each active tile of s
 ```
 
@@ -25,7 +25,7 @@ w[a][tile] += α / kTilings · δ                     for each active tile of s
 |---|---|---|
 | `kTilings` | 16 | more tilings help most (see report.md) |
 | `kTilesPerDim` | 8 | 6 is too coarse, 10 is no better |
-| `kGamma` | 0.99 per frame (0.94 per decision) | 0.985 was unstable in report.md; 0.998 collapses (0.2%) |
+| `kGamma` | 0.97 per decision, shared with dq (`reward.hpp`) | best of 0.94 to 0.988; 0.98 drops to 76–98% and 0.988 collapses (about 1%) |
 | α | 0.5 → 0.001, linear over 1M episodes | |
 | ε | 1.0 → 0.001, exponential over 600k episodes | |
 | `kMaxEpisodes` | 1,000,000 | |
@@ -33,16 +33,17 @@ w[a][tile] += α / kTilings · δ                     for each active tile of s
 
 ## Results
 
-Seed 42, 20,000 test starts:
+Seed 42, 20,000 test starts. Step costs here are per frame; the code uses −0.18 per decision (−0.03 · 6):
 
 | Version | Test success |
 |---|---|
 | step cost −0.01, old potential | 99.82% |
 | new potential (0 on every winning landing) | 99.83% (seeds 1, 2: 99.96%, 99.93%) |
-| **current**: new potential + step cost −0.03 | **99.70%** (seeds 1, 2: 99.53%, 99.49%) |
+| new potential + step cost −0.03 | 99.70% (seeds 1, 2: 99.53%, 99.49%) |
+| **current**: same, with γ 0.97 per decision instead of 0.941 | **99.92%** (11 other seeds: 99.81–99.99%) |
 | fuel as a 6th feature (not adopted) | 99.54–99.71%, 204 MB of weights, about 4× slower |
 | fuel cost per thrust frame (not adopted) | 98.98% |
 
-The step cost of −0.03 is there for dq; on these three seeds q pays about 0.3 points for it.
+The step cost of −0.03 is there for dq; with the old γ, q paid about 0.3 points for it on these three seeds.
 
 Training takes about 25 s for 1M episodes (it took about 48 s before the speed work in [performance.md](performance.md)).

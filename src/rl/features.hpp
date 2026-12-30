@@ -1,13 +1,12 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
-#include <vector>
 
 #include "game/core.hpp"
 
 inline constexpr std::size_t kDims = 5;
-
-using Features = std::vector<float>;
+using Features = std::array<float, kDims>;
 
 Features Normalize(const Lander& l);
 Features NormalizeSigned(const Lander& l);

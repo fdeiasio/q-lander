@@ -1,8 +1,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "evaluate.hpp"
 #include "rl/dq/dqagent.hpp"
-#include "rl/evaluate.hpp"
 #include "rl/q/qagent.hpp"
 
 constexpr int kValidationEpisodes = 2000;

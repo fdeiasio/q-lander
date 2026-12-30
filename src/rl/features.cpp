@@ -12,11 +12,11 @@ Features Normalize(const Lander& l)
     const float landOffset = l.x + l.vx * landTime - kPadCenter;
 
     return {
-        math::Warp(landOffset, -landRange,  landRange,     math::SignedSqrt),
-        math::Warp(h,                   0,  kGroundHeight, math::Sqrt),
-        math::Warp(l.vx,       -kMaxSpeed,  kMaxSpeed,     math::SignedSqrt),
-        math::Warp(l.vy,       -kMaxSpeed,  kMaxSpeed,     math::SignedSqrt),
-        math::Warp(l.theta,    -kMaxAngle,  kMaxAngle,     math::SignedSqrt),
+        Warp(landOffset, -landRange,  landRange,     SignedSqrt),
+        Warp(h,                   0,  kGroundHeight, Sqrt),
+        Warp(l.vx,       -kMaxSpeed,  kMaxSpeed,     SignedSqrt),
+        Warp(l.vy,       -kMaxSpeed,  kMaxSpeed,     SignedSqrt),
+        Warp(l.theta,    -kMaxAngle,  kMaxAngle,     SignedSqrt),
     };
 }
 

@@ -3,11 +3,9 @@
 
 #include "core.hpp"
 
-namespace {
-
 constexpr float kDegToRad = 3.14159265358979f / 180.0f;
 
-void Rotate(Lander& l, GameInput input) 
+static void Rotate(Lander& l, GameInput input) 
 {
     if (input.left)  { l.theta -= kTorque; }
     if (input.right) { l.theta += kTorque; }
@@ -15,7 +13,7 @@ void Rotate(Lander& l, GameInput input)
     l.theta = std::clamp(l.theta, -kMaxAngle, kMaxAngle);
 }
 
-void Move(Lander& l, GameInput input) 
+static void Move(Lander& l, GameInput input) 
 {
     const float thrust  = input.thrust && l.HasFuel() ? kThrust : 0;
     const float radians = l.theta * kDegToRad;
@@ -36,12 +34,12 @@ void Move(Lander& l, GameInput input)
     l.y = std::min(l.y, kGroundHeight);
 }
 
-void UpdateFuel(Lander& l, GameInput input) 
+static void UpdateFuel(Lander& l, GameInput input) 
 {
     if (input.thrust && l.HasFuel()) { --l.fuel; }
 }
 
-Status NextStatus(const Lander& l, GameInput input) 
+static Status NextStatus(const Lander& l, GameInput input) 
 {
     if (l.IsOutOfBounds()) { return Status::Lost; }
 
@@ -56,8 +54,6 @@ Status NextStatus(const Lander& l, GameInput input)
     
     return Status::Idle;
 }
-
-} // namespace
 
 bool Lander::IsFinished() const     { return status == Status::Won || status == Status::Lost; }
 bool Lander::HasFuel() const        { return fuel > 0; }

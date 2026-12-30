@@ -26,11 +26,11 @@ The agent defaults to `q`. The build uses `-march=native`, so binaries only run 
 ## Code layout
 
 ```
-app/            one main per binary: game, train, eval, watch
+app/            one main per binary: game, train, eval, watch, plus evaluate.hpp (success rate)
 src/shared/     math helpers, RNG
 src/game/       physics and win/loss rules (config.hpp holds every game constant)
 src/render/     raylib window and drawing
-src/rl/         what both agents share: actions, features, reward, evaluation
+src/rl/         what both agents share: actions, features, reward
 src/rl/q/       tile coder and Q-learning agent
 src/rl/dq/      layer, MLP, replay buffer and DDQN agent
 ```
@@ -56,9 +56,9 @@ AgentT::kMaxEpisodes, kReportEvery, Epsilon(e), Alpha(e)
 
 **Actions** (`actions.hpp`). Six inputs: nothing, thrust, left, right, thrust+left, thrust+right. An action is an index into `kActions`.
 
-**Frame skip.** The agent decides every `kFrameSkip = 6` frames and holds the action in between. A landing takes about 60–70 decisions. A discount `γ` per frame becomes `γ^6` per decision (`kGammaSkip`).
+**Frame skip.** The agent decides every `kFrameSkip = 6` frames and holds the action in between. A landing takes about 60–70 decisions. The agent sees one decision as one step, so `kGamma` and the step cost are both per decision. Changing `kFrameSkip` means retuning them.
 
-**Features** (`features.cpp`). Five values, each rescaled to [0, 1] by `math::Warp` and bent with a square-root curve so resolution is finest near the landing limits:
+**Features** (`features.cpp`). Five values, each rescaled to [0, 1] by `Warp` and bent with a square-root curve so resolution is finest near the landing limits:
 
 | Feature | Range | Curve |
 |---|---|---|
@@ -72,8 +72,8 @@ q uses them in [0, 1] (`Normalize`); dq uses them recentred to [-1, 1] (`Normali
 **Reward** (`reward.cpp`), per decision:
 
 ```
-r = -0.03 · 6                        step cost: a faster landing is worth more
-  + γ_skip · Φ(next) − Φ(prev)       potential-based shaping
+r = -0.18                            step cost: a faster landing is worth more
+  + γ · Φ(next) − Φ(prev)            potential-based shaping
   + 10 if won, −10 if lost
 Φ = −(d + 0.5·v + 0.2·a)
 ```
@@ -81,8 +81,8 @@ r = -0.03 · 6                        step cost: a faster landing is worth more
 - `d`: distance to the center of the pad on the ground, divided by the screen width.
 - `v`, `a`: speed and absolute tilt, divided by their maximum.
 - Φ is 0 only at the ideal landing (pad center, still, upright) and negative elsewhere.
-- `γ_skip` is the discount of the agent being trained. Shaping only leaves the best policy unchanged if it uses the learner's own discount (Ng, Harada & Russell, 1999), and the two agents use different discounts (q 0.99, dq 0.998), so `Reward` takes it as an argument. Both alternatives were measured and break q: a shared γ of 0.998 (q 0.2%), and shaping without γ (q 25%).
-- The step cost was raised from −0.01 to −0.03 to stop dq hovering until the fuel runs out. It costs q about 0.3 points (see [ddql.md](ddql.md)).
+- `γ` is `kGamma = 0.97` (`reward.hpp`), shared by both agents and the shaping term. Shaping only leaves the best policy unchanged if it uses the learner's own discount (Ng, Harada & Russell, 1999); shaping without γ breaks q (25%). The value has little room: q fails from 0.98 up, and dq can fail at 0.96 (see [ddql.md](ddql.md)).
+- The step cost was raised from −0.06 to −0.18 (−0.01 to −0.03 per frame) to stop dq hovering until the fuel runs out. It costs q about 0.3 points (see [ddql.md](ddql.md)).
 
 ## Randomness
 
@@ -120,7 +120,7 @@ episode  42000  success  93.1%  validation  99.6%  epsilon 0.002  alpha 2.50e-04
 
 | Agent | Test success | Training time |
 |---|---|---|
-| q | 99.70% | about 25 s for 1M episodes |
+| q | 99.92% | about 25 s for 1M episodes |
 | dq | 99.8% before the reward change; it converges in about 20k episodes | about 5 min for 250k episodes |
 
 The dq figure was measured before the step cost and potential changes. With the current reward, dq was validated on 16 seeds × 60k episodes (all 90–100%), but a full 250k run has not been re-measured.

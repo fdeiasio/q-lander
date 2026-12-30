@@ -4,9 +4,7 @@
 #include "dqagent.hpp"
 #include "shared/math.hpp"
 
-namespace {
-
-const Transition& SampleTransition(Rng& rng, ReplayBuffer& buffer, ReplayBuffer& wins, ReplayBuffer& crashes)
+static const Transition& SampleTransition(Rng& rng, ReplayBuffer& buffer, ReplayBuffer& wins, ReplayBuffer& crashes)
 {
     const float roll = rng.Uniform(0, 1);
 
@@ -16,7 +14,7 @@ const Transition& SampleTransition(Rng& rng, ReplayBuffer& buffer, ReplayBuffer&
     return buffer.Sample();
 }
 
-void TrainBatch(Mlp& net, Mlp& targetNet, Rng& rng, ReplayBuffer& buffer, ReplayBuffer& wins, ReplayBuffer& crashes, float learningRate)
+static void TrainBatch(Mlp& net, Mlp& targetNet, Rng& rng, ReplayBuffer& buffer, ReplayBuffer& wins, ReplayBuffer& crashes, float learningRate)
 {
     net.ZeroGrad();
 
@@ -25,11 +23,12 @@ void TrainBatch(Mlp& net, Mlp& targetNet, Rng& rng, ReplayBuffer& buffer, Replay
 
         float target = t.reward;
         if (!t.done) {
-            const std::size_t bestNext = math::Argmax(net.Forward(t.nextState));
-            target += dq::kGammaSkip * targetNet.Forward(t.nextState)[bestNext];
+            const std::vector<float> nextState(t.nextState.begin(), t.nextState.end());
+            const std::size_t bestNext = Argmax(net.Forward(nextState));
+            target += kGamma * targetNet.Forward(nextState)[bestNext];
         }
 
-        const float q     = net.Forward(t.state)[t.action];
+        const float q     = net.Forward({t.state.begin(), t.state.end()})[t.action];
         const float error = std::clamp(q - target, -dq::kHuberClip, dq::kHuberClip);
 
         std::vector<float> outputGrad(kNumActions, 0.0f);
@@ -39,8 +38,6 @@ void TrainBatch(Mlp& net, Mlp& targetNet, Rng& rng, ReplayBuffer& buffer, Replay
 
     net.AdamStep(learningRate, dq::kBatchSize);
 }
-
-}  // namespace
 
 DQAgent::DQAgent()
     : initRng_(kStreamInit)
@@ -54,7 +51,8 @@ DQAgent::DQAgent()
 
 std::size_t DQAgent::GreedyAction(const Lander& state)
 {
-    return math::Argmax(net_.Forward(NormalizeSigned(state)));
+    const Features f = NormalizeSigned(state);
+    return Argmax(net_.Forward({f.begin(), f.end()}));
 }
 
 std::size_t DQAgent::ChooseAction(const Lander& state, float epsilon)
@@ -69,7 +67,7 @@ void DQAgent::Update(const Lander& state, std::size_t action, RewardFn reward, c
     {
         NormalizeSigned(state),
         action,
-        reward(state, next, dq::kGammaSkip),
+        reward(state, next),
         NormalizeSigned(next),
         next.IsFinished(),
     };

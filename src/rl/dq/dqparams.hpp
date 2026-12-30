@@ -7,7 +7,6 @@
 
 #include "rl/actions.hpp"
 #include "rl/features.hpp"
-#include "shared/math.hpp"
 
 namespace dq {
 
@@ -17,8 +16,6 @@ inline constexpr std::size_t kHiddenSize = 64;
 inline constexpr std::array<std::size_t, 4> kLayerSizes = { kDims, kHiddenSize, kHiddenSize, kNumActions };
 
 // ========================== LEARNING =====================
-inline constexpr float       kGamma            = 0.998f;
-inline constexpr float       kGammaSkip        = math::Pow(kGamma, kFrameSkip);
 inline constexpr float       kLearningRate     = 0.0003f;
 inline constexpr float       kHuberClip        = 1.0f;
 inline constexpr std::size_t kBatchSize        = 32;

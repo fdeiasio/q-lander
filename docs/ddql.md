@@ -14,7 +14,7 @@ Code: `src/rl/dq/`. Parameters: `dqparams.hpp`. The shared environment (features
 - Double DQN target: the online network picks the next action, the target network scores it
 
   ```
-  y = r + γ_skip · Q_target(s', argmax_a Q_online(s', a))      (y = r if the episode ended)
+  y = r + γ · Q_target(s', argmax_a Q_online(s', a))      (y = r if the episode ended)
   ```
 
 - the error `Q(s, a) − y` is clipped to ±1 (Huber loss) and back-propagated through the taken action only;
@@ -29,7 +29,7 @@ Code: `src/rl/dq/`. Parameters: `dqparams.hpp`. The shared environment (features
 
 | Parameter | Value | Why |
 |---|---|---|
-| `kGamma` | **0.998** per frame (0.988 per decision) | below this the agent learns to hover, see below |
+| `kGamma` | **0.97** per decision, shared with q (`reward.hpp`) | too low and the agent learns to hover, see below |
 | `kLearningRate` | 3e-4, linear decay to 10% | constant LR learned and then collapsed |
 | `kBatchSize` | 32 | |
 | `kReplayCapacity` | 300,000 | 10k learned on fewer seeds |
@@ -42,6 +42,8 @@ Code: `src/rl/dq/`. Parameters: `dqparams.hpp`. The shared environment (features
 | `kReportEvery` | 1,000 | |
 
 ## Making it learn reliably
+
+The discounts and step costs in parts 1 to 4 are per frame, as they were when these runs were made. The code now states both per decision: γ⁶ and 6 × the step cost.
 
 ### 1. Instability between checkpoints
 
@@ -82,7 +84,7 @@ Every failed run ended in the same place: the lander hovers until the fuel runs 
 | γ 0.999 | 4 of 7 |
 | γ 0.998 for the learning target only, shaping left at 0.99 | 4 of 8 |
 
-The last row is why `Reward` takes the agent's own discount.
+The last row is why the shaping term and the learning target share one `kGamma`.
 
 With the γ fix, removals were tested again: win/crash buffers (0 of 4 learn), Double DQN (3 of 4), LR decay (4 of 5), 10k replay (3 of 5), warmup (5 of 5 in the test, but 14 of 16 once removed from the project). All were kept.
 
@@ -96,13 +98,26 @@ After the switch to SplitMix64 and the other changes, a 16-seed check found 3 ho
 | + `-fno-finite-math-only` | 13 of 16 | 3 (2, 10, 42) | — |
 | potential 0 on every winning landing | 14 of 16 | 2 | 99.83% |
 | + fuel as a dq input | 15 of 16 | 0 | 99.54–99.71% if shared with q |
-| **+ step cost −0.03 (current)** | **16 of 16** | **0** | **99.49–99.70%** |
+| **+ step cost −0.03 (adopted)** | **16 of 16** | **0** | **99.49–99.70%** |
 | + fuel cost 0.02 per thrust frame | 16 of 16 | 0 | 98.98% |
 
 - **The compiler flag is not the cause:** with it, three seeds still collapse, just different ones.
 - **Every collapse is the hover trap:** played greedily, the final networks run out of fuel in 60–100% of episodes and take 216–258 decisions.
 - **Fuel as an input** works for dq, but features must be the same for both agents, and q pays 9× the memory, 4× the time and about 0.3 points.
 - **A step cost of −0.03** makes hovering clearly worse than landing; it is one constant and the result is 16 of 16. It was adopted.
+
+### 5. One γ for both agents
+
+`kGamma` is now per decision and shared by q and dq. dq ran 60k episodes on the first 60k of the 250k learning-rate schedule, q its full 1M. "Test" is the saved network on 20,000 starts, "last 10" the mean of the last 10 validation scores:
+
+| γ per decision | dq held | dq test, mean (worst) | dq last 10 | q test, mean (worst) |
+|---|---|---|---|---|
+| 0.96 | 6 of 8 (seed 7 never learns) | 87.4% (0.1%) | 81.0% | 99.74% (99.69%), 4 seeds |
+| **0.97 (current)** | **16 of 16** | **99.92%** (99.63%) | 96.4% | **99.91%** (99.81%), 12 seeds |
+| 0.975 | 7 of 8 | 99.91% (99.58%) | 94.2% | 99.79% (99.41%), 4 seeds |
+| 0.988 (dq's old value) | 16 of 16 | 99.94% (99.67%) | 97.7% | 0.8% (0.5%), 4 seeds |
+
+0.97 costs dq about 1 point of stability between checkpoints, which saving the best checkpoint hides.
 
 ## Pitfalls
 
