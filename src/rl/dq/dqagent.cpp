@@ -11,7 +11,7 @@ const Transition& SampleTransition(Rng& rng, ReplayBuffer& buffer, ReplayBuffer&
     const float roll = rng.Uniform(0, 1);
 
     if (roll < dq::kWinFraction && wins.Size() >= dq::kTerminalMinSize)    { return wins.Sample(); }
-    if (roll < dq::kWinFraction && crashes.Size() >= dq::kTerminalMinSize) { return crashes.Sample(); }
+    if (roll < dq::kCrashFraction && crashes.Size() >= dq::kTerminalMinSize) { return crashes.Sample(); }
 
     return buffer.Sample();
 }
