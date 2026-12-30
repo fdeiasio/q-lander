@@ -2,7 +2,6 @@
 
 #include "tilecoder.hpp"
 
-namespace {
 constexpr auto kShifts = [] {
     std::array<std::array<float, kDims>, q::kTilings> s{};
     for (std::size_t t = 0; t < q::kTilings; t++) {
@@ -12,7 +11,6 @@ constexpr auto kShifts = [] {
     }
     return s;
 }();
-}  // namespace
 
 TileCoder::Tiles TileCoder::Encode(const Features& f)
 {

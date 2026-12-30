@@ -2,7 +2,8 @@
 
 #include "game/core.hpp"
 
-// gammaSkip: the agent's discount over one decision, which the shaping term must match
-float Reward(const Lander& prev, const Lander& next, float gammaSkip);
+inline constexpr float kGamma = 0.97f;
+
+float Reward(const Lander& prev, const Lander& next);
 
 using RewardFn = decltype(&Reward);

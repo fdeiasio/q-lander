@@ -15,4 +15,5 @@ inline constexpr std::array<GameInput, 6> kActions = {{
 }};
 inline constexpr std::size_t kNumActions = kActions.size();
 
+// Both kGamma and kRewardStep are per decision: retune them if this changes
 inline constexpr int kFrameSkip = 6;

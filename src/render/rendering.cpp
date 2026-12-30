@@ -4,8 +4,6 @@
 
 #include "rendering.hpp"
 
-namespace {
-
 constexpr const char* kWindowTitle   = "Lunar Lander";
 constexpr float       kLanderHeight  = 50;
 constexpr float       kLanderWidth   = kLanderHeight;
@@ -20,7 +18,7 @@ constexpr std::array<const char*, Renderer::kSpriteCount> kSpritePaths =
     "assets/sprite_3.png",
 };
 
-Renderer::Sprite GetLanderSprite(Status s) 
+static Renderer::Sprite GetLanderSprite(Status s) 
 {
     switch (s) {
         case Status::Active:
@@ -36,7 +34,7 @@ Renderer::Sprite GetLanderSprite(Status s)
     return Renderer::kSpriteIdle;
 }
 
-const char* GetGameOverMessage(const Lander& l) 
+static const char* GetGameOverMessage(const Lander& l) 
 {
     if (l.IsOutOfBounds()) { return "The lander had ambitions that exceeded its capabilities"; }
     if (l.IsTooFast()) { return "The lander met the ground too fast for its own good"; }
@@ -44,7 +42,7 @@ const char* GetGameOverMessage(const Lander& l)
     return "The lander should calibrate distance better";
 }
 
-void DrawLander(const Lander& l, const Texture2D& sprite) 
+static void DrawLander(const Lander& l, const Texture2D& sprite) 
 {
     const Rectangle src{0, 0, float(sprite.width), float(sprite.height)};
     const Rectangle dst{l.x, l.y, kLanderWidth, kLanderHeight};
@@ -53,7 +51,7 @@ void DrawLander(const Lander& l, const Texture2D& sprite)
     DrawTexturePro(sprite, src, dst, origin, l.theta, WHITE);
 }
 
-void DrawBackground(const Texture2D& bg) 
+static void DrawBackground(const Texture2D& bg) 
 {
     const Rectangle src{0, 0, float(bg.width), float(bg.height)};
     const Rectangle dst{0, 0, float(GetScreenWidth()), float(GetScreenHeight())};
@@ -61,7 +59,7 @@ void DrawBackground(const Texture2D& bg)
     DrawTexturePro(bg, src, dst, Vector2{0, 0}, 0.0f, WHITE);
 }
 
-void DrawEndScreen(const Font& font, const char* title, const char* subtitle) 
+static void DrawEndScreen(const Font& font, const char* title, const char* subtitle) 
 {
     const Vector2 titleSize = MeasureTextEx(font, title, kTitleFontSize, 0);
     const Vector2 titlePos{
@@ -78,13 +76,11 @@ void DrawEndScreen(const Font& font, const char* title, const char* subtitle)
     DrawTextEx(font, subtitle, subtitlePos, kTextFontSize, 0, WHITE);
 }
 
-void DrawFuelDisplay(const Font& font, int fuel) 
+static void DrawFuelDisplay(const Font& font, int fuel) 
 {
     const std::string text = "Fuel: " + std::to_string(fuel);
     DrawTextEx(font, text.c_str(), Vector2{0, 0}, kTextFontSize, 0, WHITE);
 }
-
-}  // namespace
 
 Renderer::Renderer() 
     : sprites_(kSpriteCount)

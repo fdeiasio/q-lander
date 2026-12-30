@@ -55,10 +55,10 @@ void QAgent::Update(const Lander& state, std::size_t action, RewardFn reward, co
 {
     const TileCoder::Tiles tiles = TilesOf(state);  // copy: TilesOf(next) overwrites the cache
 
-    float target = reward(state, next, q::kGammaSkip);
+    float target = reward(state, next);
     if (!next.IsFinished()) {
         const auto q = QValues(TilesOf(next));
-        target += q::kGammaSkip * *std::max_element(q.begin(), q.end());
+        target += kGamma * *std::max_element(q.begin(), q.end());
     }
 
     const float step = alpha / static_cast<float>(q::kTilings) * (target - QValue(tiles, action));

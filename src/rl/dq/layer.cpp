@@ -18,7 +18,7 @@ Layer::Layer(std::size_t inputSize, std::size_t outputSize, Rng& rng, bool useRe
     , lastInput_(inputSize)
     , lastOutput_(outputSize)
 {
-    const float initStddev = math::Sqrt(1.0f / static_cast<float>(inputSize));
+    const float initStddev = Sqrt(1.0f / static_cast<float>(inputSize));
     for (float& weight : weights_) { weight = rng.Normal(0, initStddev); }
 }
 
@@ -65,14 +65,12 @@ void Layer::ZeroGrad()
     std::fill(biasGrads_.begin(), biasGrads_.end(), 0.0f);
 }
 
-namespace {
-
 // Keeps sqrt's input normal: -ffast-math turns sqrt into rsqrtps, which reads denormals as 0 and gives inf, then NaN
 constexpr float kVarFloor = 1e-30f;
 
-void AdamUpdate(std::vector<float>& params, const std::vector<float>& grads,
-                std::vector<float>& mean, std::vector<float>& var,
-                float learningRate, float batchSize, int step)
+static void AdamUpdate(std::vector<float>& params, const std::vector<float>& grads,
+                       std::vector<float>& mean, std::vector<float>& var,
+                       float learningRate, float batchSize, int step)
 {
     const float meanCorrection = 1.0f - std::pow(dq::kAdamBeta1, step);
     const float varCorrection  = 1.0f - std::pow(dq::kAdamBeta2, step);
@@ -84,8 +82,6 @@ void AdamUpdate(std::vector<float>& params, const std::vector<float>& grads,
         params[i] -= learningRate * (mean[i] / meanCorrection) / (std::sqrt(var[i] / varCorrection + kVarFloor) + dq::kAdamEpsilon);
     }
 }
-
-}  // namespace
 
 void Layer::AdamStep(float learningRate, std::size_t batchSize)
 {

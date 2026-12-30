@@ -5,8 +5,6 @@
 #include <cstddef>
 #include <vector>
 
-namespace math {
-
 template <class T>
 constexpr T Pow(T base, int exp)
 {
@@ -16,11 +14,6 @@ constexpr T Pow(T base, int exp)
 }
 
 inline float Sqrt(float t) { return std::sqrt(t); }
-
-inline std::size_t Argmax(const std::vector<float>& values)
-{
-    return static_cast<std::size_t>(std::max_element(values.begin(), values.end()) - values.begin());
-}
 
 inline float SignedSqrt(float t)
 {
@@ -34,4 +27,7 @@ float Warp(float v, float lo, float hi, Curve curve)
     return curve(std::clamp((v - lo) / (hi - lo), 0.0f, 1.0f));
 }
 
-}  // namespace math
+inline std::size_t Argmax(const std::vector<float>& values)
+{
+    return static_cast<std::size_t>(std::max_element(values.begin(), values.end()) - values.begin());
+}
