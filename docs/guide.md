@@ -78,9 +78,9 @@ r = -0.03 · 6                        step cost: a faster landing is worth more
 Φ = −(d + 0.5·v + 0.2·a)
 ```
 
-- `d`: distance to the nearest edge of the pad (0 anywhere above the pad), divided by the screen width.
-- `v`, `a`: how far speed and tilt are above the landing limits (0 below them), divided by their maximum.
-- Φ is 0 on every winning landing and continuous everywhere.
+- `d`: distance to the center of the pad on the ground, divided by the screen width.
+- `v`, `a`: speed and absolute tilt, divided by their maximum.
+- Φ is 0 only at the ideal landing (pad center, still, upright) and negative elsewhere.
 - `γ_skip` is the discount of the agent being trained. Shaping only leaves the best policy unchanged if it uses the learner's own discount (Ng, Harada & Russell, 1999), and the two agents use different discounts (q 0.99, dq 0.998), so `Reward` takes it as an argument. Both alternatives were measured and break q: a shared γ of 0.998 (q 0.2%), and shaping without γ (q 25%).
 - The step cost was raised from −0.01 to −0.03 to stop dq hovering until the fuel runs out. It costs q about 0.3 points (see [ddql.md](ddql.md)).
 

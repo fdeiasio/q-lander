@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <cmath>
 
 #include "reward.hpp"
@@ -14,13 +13,13 @@ constexpr float kShapeDist   =  1;
 constexpr float kShapeVel    =  0.5f;
 constexpr float kShapeAngle  =  0.2f;
 
-// Zero on every winning landing (on the pad, under the speed and angle limits) and continuous everywhere
+// Zero only at the ideal landing: at the pad center, still and upright
 float Potential(const Lander& l)
 {
-    const float dx   = std::max(0.0f, std::fabs(l.x - kPadCenter) - (kWinEnd - kWinStart) / 2);
+    const float dx   = l.x - kPadCenter;
     const float d    = std::hypot(dx, l.y - kGroundHeight) / kWorldWidth;
-    const float v    = std::max(0.0f, std::hypot(l.vx, l.vy) - kVelThreshold) / kMaxSpeed;
-    const float a    = std::max(0.0f, std::fabs(l.theta) - kAngleThreshold) / kMaxAngle;
+    const float v    = std::hypot(l.vx, l.vy) / kMaxSpeed;
+    const float a    = std::fabs(l.theta) / kMaxAngle;
     return -(kShapeDist * d + kShapeVel * v + kShapeAngle * a);
 }
 

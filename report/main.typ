@@ -35,9 +35,12 @@
 
 #heading(numbering: none, outlined: false)[Abstract]
 
-The aim of this project is to train a reinforcement learning agent to play a variant of the Lunar Lander game. In order to do this, two different algorithms have been used: standard tabular Q-Learning and Double Deep Q-Learning. After discussing the implementation details of each, the focus will shift on the performance difference between the two.
+The aim of this project is to train a reinforcement learning agent to play a variant of the Lunar Lander game. To do this, two different algorithms have been used: standard tabular Q-Learning and Double Deep Q-Learning. After discussing the implementation details of each, the focus will shift to the performance difference between the two.
 
-#pagebreak()
+\
+
+#line(length: 100%, stroke: black.transparentize(80%))
+
 #outline()
 #pagebreak()
 
@@ -46,6 +49,13 @@ The aim of this project is to train a reinforcement learning agent to play a var
 #include "chapters/03-q-learning-with-tile-coding.typ"
 #include "chapters/04-double-deep-q-learning.typ"
 #include "chapters/05-conclusion.typ"
+
+#pagebreak()
+#counter(heading).update(0)
+#[
+  #set heading(numbering: "A.1", supplement: [Appendix])
+  #include "chapters/appendix-rng.typ"
+]
 
 #pagebreak()
 #bibliography("references.bib")
