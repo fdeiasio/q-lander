@@ -77,8 +77,8 @@ correction is shared equally between the $k$ active tiles.
 
 The agent has been trained for 1 million episodes, which took about 15 seconds.
 During training $epsilon$ decayed exponentially from 1 to 0.001 in the first 
-200,000 then remained constant, a linear decay from 0.5 to 0.0001 over the whole
-run has been chosen instead for the learning rate.
+200,000 episodes, then remained constant; a linear decay from 0.5 to 0.001 over
+the whole run has been chosen instead for the learning rate.
 
 The curves below describe an example of the training results.
 
@@ -86,18 +86,18 @@ The curves below describe an example of the training results.
 
 #figure(
   include "../figures/q-learning-curve.typ",
-  caption: [Q-Learning failure rate during training, with a linear(left) and a logarithmic (right) vertical axis.],
+  caption: [Q-Learning failure rate during training, with a linear (left) and a logarithmic (right) vertical axis.],
 )
 
 \
 
-The blue line represents accuracy during training, while the orange one is for 
+The blue line represents the failure rate during training, while the orange one is for 
 the validation results, which have been acquired by testing the agent every 
-10,000 episodes with unseen starting position.
+10,000 episodes with unseen starting positions.
 
 For the first 60,000 episodes the agent almost always fails, because it is 
 still exploring and its Q-values are inaccurate. It improves suddenly around 
-100,000 episodes and the failiure rate stays below 1% for the rest of the run. 
-On the last episodes, the success rate is sound 99,90%.
+100,000 episodes and the failure rate stays below 1% for the rest of the run. 
+On the last episodes, the success rate is around 99.90%.
 
 \

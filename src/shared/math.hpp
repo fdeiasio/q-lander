@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <vector>
 
 template <class T>
 constexpr T Pow(T base, int exp)
@@ -27,7 +26,7 @@ float Warp(float v, float lo, float hi, Curve curve)
     return curve(std::clamp((v - lo) / (hi - lo), 0.0f, 1.0f));
 }
 
-inline std::size_t Argmax(const std::vector<float>& values)
+inline std::size_t Argmax(const float* values, std::size_t size)
 {
-    return static_cast<std::size_t>(std::max_element(values.begin(), values.end()) - values.begin());
+    return static_cast<std::size_t>(std::max_element(values, values + size) - values);
 }

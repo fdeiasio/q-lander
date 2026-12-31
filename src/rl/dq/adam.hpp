@@ -7,7 +7,7 @@ class Adam {
         explicit Adam(std::vector<Var> params);
 
         void ZeroGrad();
-        void Step(float learningRate);
+        void Step(float alpha);
 
     private:
         struct Slot {

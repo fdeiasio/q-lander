@@ -62,7 +62,7 @@ int Train()
         const float validation = SuccessRate(agent, kStreamValidation, kValidationEpisodes);
         if (validation >= best) {
             best = validation;
-            agent.Save();
+            if (!agent.Save()) { std::fprintf(stderr, "cannot save %s\n", AgentT::kWeightsPath); }
         }
 
         PrintRow<AgentT>(episode, stats, validation);

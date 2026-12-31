@@ -6,7 +6,7 @@ A Double DQN agent in C++17 with a from-scratch autograd engine and no machine l
 
 | Agent | Test success | Parameters | Training |
 |---|---|---|---|
-| Double DQN | 99.96–100% (3 seeds) | 4,934 | 40k episodes, about 1 minute |
+| Double DQN | 99.67–100% (9 seeds) | 4,934 | 40k episodes, about 40 seconds |
 | Q-learning with tile coding | 99.8–99.9% | 5.7 million | 1M episodes, about 20 seconds |
 
 Success is measured on 20,000 starts never used in training. Times are for one core of a Ryzen 7 7735HS.
@@ -33,8 +33,8 @@ Var b({ 0.0f, 0.1f });
 Var x({ 1.0f, 2.0f });
 
 Var q    = Relu(Linear(w, x, b));
-Var loss = HuberLoss(Gather(q, 1), 1.0f);   // only the second output, target 1
-loss.Backward();                            // fills w.Grad(), b.Grad(), x.Grad()
+Var loss = HuberLoss(Gather(q, { 1 }), { 1.0f });   // only the second output, target 1
+loss.Backward();                                    // fills w.Grad(), b.Grad(), x.Grad()
 
 {
     NoGrad guard;                           // no graph is recorded in this scope

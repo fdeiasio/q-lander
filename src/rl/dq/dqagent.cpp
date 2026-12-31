@@ -1,10 +1,12 @@
 #include <algorithm>
 #include <vector>
 #include <filesystem>
+#include <array>
 
 #include "adam.hpp"
 #include "dqagent.hpp"
 #include "autograd.hpp"
+#include "rl/features.hpp"
 #include "rl/actions.hpp"
 #include "shared/math.hpp"
 
@@ -28,7 +30,8 @@ std::size_t DQAgent::GreedyAction(const Lander& state)
     NoGrad guard;
     
     const Features f = NormalizeSigned(state);
-    return Argmax(net_.Forward(ToVar(f)).Value());
+    const Var q = net_.Forward(ToVar(f));
+    return Argmax(q.Value().data(), kNumActions);
 }
 
 std::size_t DQAgent::RandomAction()
@@ -47,26 +50,26 @@ std::size_t DQAgent::ChooseAction(const Lander& state, float epsilon)
 // ========================== LEARNING =====================
 constexpr std::size_t kBatchSize        = 32;
 constexpr std::size_t kWarmupSize       = 5000;
-constexpr std::size_t kTrainEvery       = 8;
-constexpr std::size_t kTargetSyncEvery  = 5000;
+constexpr std::size_t kTrainEvery       = 4;
+constexpr std::size_t kTargetSyncEvery  = 4000;
 
 void DQAgent::Train(float alpha)
 {
-    std::vector<float>       states;
-    std::vector<std::size_t> actions;
-    std::vector<float>       targets;
-    std::vector<float>       nextStates;
-    std::vector<bool>        isTerminal;
+    std::vector<float>       states(kBatchSize * kDims);
+    std::vector<std::size_t> actions(kBatchSize);
+    std::vector<float>       targets(kBatchSize);
+    std::vector<float>       nextStates(kBatchSize * kDims);
+    std::array<bool, kBatchSize> isTerminal;
 
     // create batch
     for (std::size_t i = 0; i < kBatchSize; i++) {
         const Transition& t = memory_.Sample();
 
-        states.insert(states.end(), t.state.begin(), t.state.end());
-        actions.push_back(t.action);
-        targets.push_back(t.reward);
-        nextStates.insert(nextStates.end(), t.nextState.begin(), t.nextState.end());
-        isTerminal.push_back(t.done);
+        std::copy(t.state.begin(), t.state.end(), &states[i * kDims]);
+        actions[i] = t.action;
+        targets[i] = t.reward;
+        std::copy(t.nextState.begin(), t.nextState.end(), &nextStates[i * kDims]);
+        isTerminal[i] = t.done;
     }
     
     // calculate targets
@@ -80,10 +83,9 @@ void DQAgent::Train(float alpha)
         for (std::size_t i = 0; i < kBatchSize; i++) {
             if (isTerminal[i]) continue;
             
-            const float* q = &online.Value()[i * kNumActions];
-            const std::size_t bestNext = std::max_element(q, q + kNumActions) - q;
+            const std::size_t bestNext = Argmax(&online.Value()[i * kNumActions], kNumActions);
             targets[i] += kGamma * target.Value()[i * kNumActions + bestNext];
-        };
+        }
     }
 
     // compute backprop

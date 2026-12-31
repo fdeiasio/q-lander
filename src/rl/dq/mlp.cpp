@@ -50,7 +50,7 @@ void Mlp::CopyFrom(const Mlp& other) {
         assert(a.size() == b.size());
 
         a = b;
-    };
+    }
 }
 
 bool Mlp::Save(const char* path) const

@@ -165,7 +165,7 @@ Var Linear(Var W, Var x, Var b) {
     return out;
 }
 
-Var Gather(Var a, std::vector<size_t> index) {
+Var Gather(Var a, std::vector<std::size_t> index) {
     const std::size_t cols = a.Value().size() / index.size();
 
     for (auto& i : index) 

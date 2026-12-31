@@ -14,13 +14,13 @@ class DQAgent
 {
 public:
     // ========================== TRAINING =====================
-    static constexpr int         kMaxEpisodes = 40000;
+    static constexpr int         kMaxEpisodes = 60000;
     static constexpr int         kReportEvery = 1000;
     static constexpr const char* kWeightsPath = "weights/dq.bin";
 
     // ========================== SCHEDULES ====================
     static constexpr Schedule kAlpha   { 0.0005f, 0.00005f, kMaxEpisodes };
-    static constexpr Schedule kEpsilon { 1.0f,    0.001f,   30000        };
+    static constexpr Schedule kEpsilon { 1.0f,    0.001f,   40000        };
 
     DQAgent();
 
