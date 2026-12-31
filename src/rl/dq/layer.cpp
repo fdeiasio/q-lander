@@ -13,7 +13,7 @@ Layer::Layer(std::size_t inputSize, std::size_t outputSize, Rng& rng, bool relu)
 
 Var Layer::Forward(const Var& input) const
 {
-    Var out = Add(MatMul(weights_, input), biases_);
+    Var out = Linear(weights_, input, biases_);
     return relu_ ? Relu(out) : out;
 }
 

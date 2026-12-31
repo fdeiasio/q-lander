@@ -34,7 +34,8 @@ struct Var {
 };
 
 Var Add(Var a, Var b);
-Var MatMul(Var a, Var b);
+Var MatMul(Var W, Var x);
+Var Linear(Var W, Var x, Var b);
 Var Gather(Var a, std::size_t i);
 Var Relu(Var a);
 Var HuberLoss(Var q, float target);

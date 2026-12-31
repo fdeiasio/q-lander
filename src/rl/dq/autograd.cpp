@@ -61,7 +61,7 @@ Var MatMul(Var W, Var x) {
 
     std::vector<float> result(rows, 0.0f);
     for (std::size_t r = 0; r < rows; r++) {
-        float sum{};
+        float sum = 0;
         for (std::size_t c = 0; c < cols; c++)
             sum += W.Value()[r * cols + c] * x.Value()[c];
         result[r] = sum;
@@ -83,6 +83,64 @@ Var MatMul(Var W, Var x) {
         };
     }
     
+    return out;
+}
+
+Var Linear(Var W, Var x, Var b) {
+    const std::size_t rows = b.Value().size();
+    const std::size_t cols = x.Value().size();
+    assert(rows * cols == W.Value().size());
+
+    const float* w  = W.Value().data();
+    const float* in = x.Value().data();
+
+    std::vector<float> result = b.Value();    // start from the biases
+
+    std::size_t r = 0;
+    for (; r + 4 <= rows; r += 4) {
+        const float* w0 = &w[r * cols];
+        const float* w1 = w0 + cols;
+        const float* w2 = w1 + cols;
+        const float* w3 = w2 + cols;
+
+        float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+        for (std::size_t c = 0; c < cols; c++) {
+            s0 += w0[c] * in[c];
+            s1 += w1[c] * in[c];
+            s2 += w2[c] * in[c];
+            s3 += w3[c] * in[c];
+        }
+        result[r]     += s0;
+        result[r + 1] += s1;
+        result[r + 2] += s2;
+        result[r + 3] += s3;
+    }
+
+    // rows left over
+    for (; r < rows; r++) {
+        float sum = 0;
+        for (std::size_t c = 0; c < cols; c++)  
+            sum += w[r * cols + c] * in[c];
+        result[r] += sum;
+    }
+
+    Var out(std::move(result));
+    if (gradEnabled) {
+        out.node->parents = { W.node, x.node, b.node };
+        out.node->backward = [W, x, b, rows, cols, o = out.node.get()] {
+            for (std::size_t r = 0; r < rows; r++) {
+                const float g = o->grad[r];
+                if (g == 0.0f) { continue; }
+
+                b.Grad()[r] += g;
+                for (std::size_t c = 0; c < cols; c++) {
+                    W.Grad()[r * cols + c] += g * x.Value()[c];
+                    x.Grad()[c]            += g * W.Value()[r * cols + c];
+                }
+            }
+        };
+    }
+
     return out;
 }
 
@@ -110,7 +168,7 @@ Var Relu(Var a) {
         out.node->parents = { a.node };
         out.node->backward = [a, o = out.node.get()] {
             for (std::size_t i = 0; i < o->grad.size(); i++) 
-                if (a.Value()[i] > 0.0f) { a.Grad()[i] += o->grad[i]; }
+                a.Grad()[i] += a.Value()[i] > 0.0f ? o->grad[i] : 0;
         };
     }
 
