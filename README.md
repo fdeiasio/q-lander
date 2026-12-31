@@ -1,6 +1,6 @@
 # Reinforcement Learning on Lunar Lander
 
-A Double DQN agent in C++17 with a from-scratch autograd engine and no machine learning libraries, next to a tabular Q-learning agent for comparison. Both learn to land in a small game drawn with raylib.
+A Double DQN agent in C++17 with a from-scratch autograd engine and no machine learning libraries, next to a tabular Q-learning agent for comparison. Both learn to land in a small game drawn with raylib. The work has been inspired by [this](https://arxiv.org/pdf/1509.06461) paper by Google DeepMind.
 
 ## Results
 
