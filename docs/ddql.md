@@ -1,12 +1,12 @@
 # dq: Double Deep Q-learning
 
-Code: `src/rl/dq/`. Parameters: `dqparams.hpp`. The shared environment (features, reward, frame skip) is described in [guide.md](guide.md).
+Code: `src/rl/dq/`. Parameters: `dqagent.hpp` (schedules), `dqagent.cpp` (network and training), `memory.hpp` (replay memory) and `layer.cpp` (Adam). The shared environment (features, reward, frame skip) is described in [guide.md](guide.md).
 
 ## How it works
 
 **Network** (`layer.cpp`, `mlp.cpp`). A fully connected 5 → 64 → 64 → 6 network (4,934 parameters), ReLU on the hidden layers, linear output: one Q-value per action. Weights start from a normal distribution with standard deviation `sqrt(1 / fan_in)`, biases at 0. The file format starts with the layer sizes, so `Load` rejects a file from a different architecture.
 
-**Experience** (`replaybuffer.hpp`). Every transition `(features, action, reward, next features, done)` goes into a 300k ring buffer. Transitions that end an episode also go into a win buffer or a crash buffer (20k each). Rewards and features are computed when the transition is stored.
+**Experience** (`memory.hpp`). Every transition `(features, action, reward, next features, done)` goes into a 300k ring buffer. Transitions that end an episode also go into a win buffer or a crash buffer (20k each). Rewards and features are computed when the transition is stored.
 
 **Training** (`dqagent.cpp`). After a warmup of 5,000 transitions, every 4th decision trains one minibatch of 32:
 

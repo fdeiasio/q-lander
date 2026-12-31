@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <vector>
 
@@ -7,17 +9,37 @@
 #include "rl/actions.hpp"
 #include "rl/reward.hpp"
 #include "shared/rng.hpp"
-#include "qparams.hpp"
 #include "tilecoder.hpp"
 
 class QAgent
 {
 public:
-    static constexpr int         kMaxEpisodes = q::kMaxEpisodes;
-    static constexpr int         kReportEvery = q::kReportEvery;
-    static constexpr const char* kWeightsPath = q::kWeightsPath;
-    static float Alpha(int episode)   { return q::Alpha(episode); }
-    static float Epsilon(int episode) { return q::Epsilon(episode); }
+    // ========================== TRAINING =====================
+    static constexpr int         kMaxEpisodes = 1000000;
+    static constexpr int         kReportEvery = 10000;
+    static constexpr const char* kWeightsPath = "weights/q.bin";
+
+    // ========================== LEARNING RATE ================
+    static constexpr float kAlphaStart    = 0.5f;
+    static constexpr float kAlphaMin      = 0.001f;
+    static constexpr int   kAlphaEpisodes = 1000000;
+
+    static float Alpha(int episode)
+    {
+        const float progress = std::min(1.0f, static_cast<float>(episode) / kAlphaEpisodes);
+        return kAlphaStart - (kAlphaStart - kAlphaMin) * progress;
+    }
+
+    // ========================== EXPLORATION ==================
+    static constexpr float kEpsilonStart    = 1.0f;
+    static constexpr float kEpsilonMin      = 0.001f;
+    static constexpr int   kEpsilonEpisodes = 600000;
+
+    static float Epsilon(int episode)
+    {
+        const float progress = static_cast<float>(episode) / kEpsilonEpisodes;
+        return std::max(kEpsilonMin, kEpsilonStart * std::pow(kEpsilonMin / kEpsilonStart, progress));
+    }
 
     QAgent() : weights_(kNumActions * TileCoder::kNumTiles, 0.0f) {}
 

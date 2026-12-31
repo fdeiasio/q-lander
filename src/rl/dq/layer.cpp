@@ -2,8 +2,12 @@
 #include <cmath>
 
 #include "layer.hpp"
-#include "dqparams.hpp"
 #include "shared/math.hpp"
+
+// ========================== ADAM =========================
+constexpr float kAdamBeta1   = 0.9f;
+constexpr float kAdamBeta2   = 0.999f;
+constexpr float kAdamEpsilon = 1e-8f;
 
 Layer::Layer(std::size_t inputSize, std::size_t outputSize, Rng& rng, bool useRelu)
     : inputSize_(inputSize), outputSize_(outputSize), useRelu_(useRelu)
@@ -72,14 +76,14 @@ static void AdamUpdate(std::vector<float>& params, const std::vector<float>& gra
                        std::vector<float>& mean, std::vector<float>& var,
                        float learningRate, float batchSize, int step)
 {
-    const float meanCorrection = 1.0f - std::pow(dq::kAdamBeta1, step);
-    const float varCorrection  = 1.0f - std::pow(dq::kAdamBeta2, step);
+    const float meanCorrection = 1.0f - std::pow(kAdamBeta1, step);
+    const float varCorrection  = 1.0f - std::pow(kAdamBeta2, step);
 
     for (std::size_t i = 0; i < params.size(); i++) {
         const float grad = grads[i] / batchSize;
-        mean[i] = dq::kAdamBeta1 * mean[i] + (1.0f - dq::kAdamBeta1) * grad;
-        var[i]  = dq::kAdamBeta2 * var[i]  + (1.0f - dq::kAdamBeta2) * grad * grad;
-        params[i] -= learningRate * (mean[i] / meanCorrection) / (std::sqrt(var[i] / varCorrection + kVarFloor) + dq::kAdamEpsilon);
+        mean[i] = kAdamBeta1 * mean[i] + (1.0f - kAdamBeta1) * grad;
+        var[i]  = kAdamBeta2 * var[i]  + (1.0f - kAdamBeta2) * grad * grad;
+        params[i] -= learningRate * (mean[i] / meanCorrection) / (std::sqrt(var[i] / varCorrection + kVarFloor) + kAdamEpsilon);
     }
 }
 

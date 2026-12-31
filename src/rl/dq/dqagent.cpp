@@ -1,52 +1,26 @@
 #include <algorithm>
+#include <array>
 #include <filesystem>
 
 #include "dqagent.hpp"
+#include "rl/actions.hpp"
 #include "shared/math.hpp"
 
-static const Transition& SampleTransition(Rng& rng, ReplayBuffer& buffer, ReplayBuffer& wins, ReplayBuffer& crashes)
-{
-    const float roll = rng.Uniform(0, 1);
+// ========================== NETWORK ======================
+constexpr std::size_t kHiddenSize = 64;
+constexpr std::array<std::size_t, 4> kLayerSizes = { kDims, kHiddenSize, kHiddenSize, kNumActions };
 
-    if (roll < dq::kWinFraction && wins.Size() >= dq::kTerminalMinSize)    { return wins.Sample(); }
-    if (roll < dq::kCrashFraction && crashes.Size() >= dq::kTerminalMinSize) { return crashes.Sample(); }
-
-    return buffer.Sample();
-}
-
-static void TrainBatch(Mlp& net, Mlp& targetNet, Rng& rng, ReplayBuffer& buffer, ReplayBuffer& wins, ReplayBuffer& crashes, float learningRate)
-{
-    net.ZeroGrad();
-
-    for (std::size_t i = 0; i < dq::kBatchSize; i++) {
-        const Transition& t = SampleTransition(rng, buffer, wins, crashes);
-
-        float target = t.reward;
-        if (!t.done) {
-            const std::vector<float> nextState(t.nextState.begin(), t.nextState.end());
-            const std::size_t bestNext = Argmax(net.Forward(nextState));
-            target += kGamma * targetNet.Forward(nextState)[bestNext];
-        }
-
-        const float q     = net.Forward({t.state.begin(), t.state.end()})[t.action];
-        const float error = std::clamp(q - target, -dq::kHuberClip, dq::kHuberClip);
-
-        std::vector<float> outputGrad(kNumActions, 0.0f);
-        outputGrad[t.action] = error;
-        net.Backward(outputGrad);
-    }
-
-    net.AdamStep(learningRate, dq::kBatchSize);
-}
+// ========================== LEARNING =====================
+constexpr float       kHuberClip        = 1.0f;
+constexpr std::size_t kBatchSize        = 32;
+constexpr std::size_t kWarmupSize       = 5000;
+constexpr std::size_t kTrainEvery       = 4;
+constexpr std::size_t kTargetSyncEvery  = 4000;
 
 DQAgent::DQAgent()
     : initRng_(kStreamInit)
-    , net_(dq::kLayerSizes, initRng_)
+    , net_(kLayerSizes, initRng_)
     , target_(net_)
-    , sampleRng_(kStreamReplay)
-    , buffer_(dq::kReplayCapacity, sampleRng_)
-    , wins_(dq::kTerminalCapacity, sampleRng_)
-    , crashes_(dq::kTerminalCapacity, sampleRng_)
 {}
 
 std::size_t DQAgent::GreedyAction(const Lander& state)
@@ -61,6 +35,31 @@ std::size_t DQAgent::ChooseAction(const Lander& state, float epsilon)
     else { return GreedyAction(state); }
 }
 
+void DQAgent::TrainBatch(float learningRate)
+{
+    net_.ZeroGrad();
+
+    for (std::size_t i = 0; i < kBatchSize; i++) {
+        const Transition& t = memory_.Sample();
+
+        float target = t.reward;
+        if (!t.done) {
+            const std::vector<float> nextState(t.nextState.begin(), t.nextState.end());
+            const std::size_t bestNext = Argmax(net_.Forward(nextState));
+            target += kGamma * target_.Forward(nextState)[bestNext];
+        }
+
+        const float q     = net_.Forward({t.state.begin(), t.state.end()})[t.action];
+        const float error = std::clamp(q - target, -kHuberClip, kHuberClip);
+
+        std::vector<float> outputGrad(kNumActions, 0.0f);
+        outputGrad[t.action] = error;
+        net_.Backward(outputGrad);
+    }
+
+    net_.AdamStep(learningRate, kBatchSize);
+}
+
 void DQAgent::Update(const Lander& state, std::size_t action, RewardFn reward, const Lander& next, float learningRate)
 {
     const Transition transition
@@ -72,15 +71,13 @@ void DQAgent::Update(const Lander& state, std::size_t action, RewardFn reward, c
         next.IsFinished(),
     };
 
-    buffer_.Push(transition);
-    if (next.status == Status::Won) { wins_.Push(transition); }
-    if (next.status == Status::Lost) { crashes_.Push(transition); }
+    memory_.Push(transition, next.status);
 
-    if (buffer_.Size() < dq::kWarmupSize) { return; }
+    if (memory_.Size() < kWarmupSize) { return; }
 
     steps_++;
-    if (steps_ % dq::kTrainEvery == 0) { TrainBatch(net_, target_, sampleRng_, buffer_, wins_, crashes_, learningRate); }
-    if (steps_ % dq::kTargetSyncEvery == 0) { target_ = net_; }
+    if (steps_ % kTrainEvery == 0) { TrainBatch(learningRate); }
+    if (steps_ % kTargetSyncEvery == 0) { target_ = net_; }
 }
 
 bool DQAgent::Save(const char* path) const
