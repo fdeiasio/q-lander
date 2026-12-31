@@ -84,4 +84,4 @@ p -= lr * mean * rcp(s + ε)  vrcpps + Newton step, no real divide
 | `-ffast-math -mrecip=none` | ok | ok | **NaN** |
 | `sqrt(v / vc + 1e-30f)` | ok | ok | ok |
 
-**Fix.** `kVarFloor = 1e-30f` inside the square root (`layer.cpp`) keeps its input normal, so Adam is safe under any flags. A full 250k run afterwards had 0 NaN weights. SGD has no square root and was never affected.
+**Fix.** `kVarFloor = 1e-30f` inside the square root (`layer.cpp`) keeps its input normal, so Adam is safe under any flags. A full 250k run afterwards had 0 NaN weights.

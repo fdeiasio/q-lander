@@ -1,63 +1,80 @@
 #include <algorithm>
-#include <array>
+#include <vector>
 #include <filesystem>
 
+#include "adam.hpp"
 #include "dqagent.hpp"
+#include "autograd.hpp"
 #include "rl/actions.hpp"
 #include "shared/math.hpp"
 
+static Var ToVar(const Features& f)
+{
+    return Var(std::vector<float>(f.begin(), f.end()));
+}
+
 // ========================== NETWORK ======================
 constexpr std::size_t kHiddenSize = 64;
-constexpr std::array<std::size_t, 4> kLayerSizes = { kDims, kHiddenSize, kHiddenSize, kNumActions };
+const std::vector<std::size_t> kLayerSizes = { kDims, kHiddenSize, kHiddenSize, kNumActions };
+
+DQAgent::DQAgent()
+    : net_(kLayerSizes)
+    , target_(kLayerSizes)
+    , adam_(net_.Parameters())
+{}
+
+std::size_t DQAgent::GreedyAction(const Lander& state)
+{
+    NoGrad guard;
+    
+    const Features f = NormalizeSigned(state);
+    return Argmax(net_.Forward(ToVar(f)).Value());
+}
+
+std::size_t DQAgent::RandomAction()
+{
+    return rng_.UniformInt(0, kNumActions);
+}
+
+std::size_t DQAgent::ChooseAction(const Lander& state, float epsilon)
+{
+    if (rng_.Uniform(0, 1) < epsilon) 
+        return RandomAction();
+    else 
+        return GreedyAction(state);
+}
 
 // ========================== LEARNING =====================
-constexpr float       kHuberClip        = 1.0f;
 constexpr std::size_t kBatchSize        = 32;
 constexpr std::size_t kWarmupSize       = 5000;
 constexpr std::size_t kTrainEvery       = 4;
 constexpr std::size_t kTargetSyncEvery  = 4000;
 
-DQAgent::DQAgent()
-    : initRng_(kStreamInit)
-    , net_(kLayerSizes, initRng_)
-    , target_(net_)
-{}
-
-std::size_t DQAgent::GreedyAction(const Lander& state)
+void DQAgent::Train(float alpha)
 {
-    const Features f = NormalizeSigned(state);
-    return Argmax(net_.Forward({f.begin(), f.end()}));
-}
-
-std::size_t DQAgent::ChooseAction(const Lander& state, float epsilon)
-{
-    if (rng_.Uniform(0, 1) < epsilon) { return rng_.UniformInt(0, kNumActions); }
-    else { return GreedyAction(state); }
-}
-
-void DQAgent::TrainBatch(float learningRate)
-{
-    net_.ZeroGrad();
+    adam_.ZeroGrad();
 
     for (std::size_t i = 0; i < kBatchSize; i++) {
         const Transition& t = memory_.Sample();
 
+        // calculate target
         float target = t.reward;
         if (!t.done) {
-            const std::vector<float> nextState(t.nextState.begin(), t.nextState.end());
-            const std::size_t bestNext = Argmax(net_.Forward(nextState));
-            target += kGamma * target_.Forward(nextState)[bestNext];
+            NoGrad guard;
+            
+            const Var nextState = ToVar(t.nextState);
+            const std::size_t bestNext = Argmax(net_.Forward(nextState).Value());
+            target += kGamma * target_.Forward(nextState).Value()[bestNext];
         }
 
-        const float q     = net_.Forward({t.state.begin(), t.state.end()})[t.action];
-        const float error = std::clamp(q - target, -kHuberClip, kHuberClip);
+        const Var state = ToVar(t.state);
+        const Var q     = Gather(net_.Forward(state), t.action);
+        const Var loss  = HuberLoss(q, target);
 
-        std::vector<float> outputGrad(kNumActions, 0.0f);
-        outputGrad[t.action] = error;
-        net_.Backward(outputGrad);
+        loss.Backward();
     }
 
-    net_.AdamStep(learningRate, kBatchSize);
+    adam_.Step(alpha);
 }
 
 void DQAgent::Update(const Lander& state, std::size_t action, RewardFn reward, const Lander& next, float learningRate)
@@ -76,8 +93,8 @@ void DQAgent::Update(const Lander& state, std::size_t action, RewardFn reward, c
     if (memory_.Size() < kWarmupSize) { return; }
 
     steps_++;
-    if (steps_ % kTrainEvery == 0) { TrainBatch(learningRate); }
-    if (steps_ % kTargetSyncEvery == 0) { target_ = net_; }
+    if (steps_ % kTrainEvery == 0) { Train(learningRate); }
+    if (steps_ % kTargetSyncEvery == 0) { target_.CopyFrom(net_); }
 }
 
 bool DQAgent::Save(const char* path) const

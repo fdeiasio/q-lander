@@ -9,6 +9,7 @@
 #include "shared/rng.hpp"
 #include "mlp.hpp"
 #include "memory.hpp"
+#include "adam.hpp"
 
 class DQAgent 
 {
@@ -43,6 +44,7 @@ public:
     DQAgent();
 
     std::size_t GreedyAction(const Lander& state);
+    std::size_t RandomAction();
     std::size_t ChooseAction(const Lander& state, float epsilon);
 
     void Update(const Lander& state, std::size_t action, RewardFn reward, const Lander& next, float learningRate);
@@ -51,13 +53,13 @@ public:
     bool Load(const char* path = kWeightsPath);
 
 private:
-    void TrainBatch(float learningRate);
+    void Train(float alpha);
+    
+    Rng rng_{kStreamAgent};
 
-    Rng          rng_{kStreamAgent};
-
-    Rng          initRng_;
-    Mlp          net_;
-    Mlp          target_;
+    Mlp  net_;
+    Mlp  target_;
+    Adam adam_;
 
     ReplayMemory memory_;
     std::size_t  steps_ = 0;

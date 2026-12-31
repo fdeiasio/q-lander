@@ -1,46 +1,56 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
+#include <vector>
 
 #include "mlp.hpp"
+#include "shared/rng.hpp"
 
-Mlp::Mlp(const std::size_t* layerSizes, std::size_t count, Rng& rng) 
-    : layerSizes_(layerSizes, layerSizes + count) 
+Mlp::Mlp(const std::vector<std::size_t>& layerSizes)
 {
-    assert(count >= 2);
+    assert(layerSizes.size() >= 2);
 
-    for (std::size_t i = 0; i + 1 < count; i++) {
-        const bool isOutputLayer = (i + 2 == count);
-        layers_.emplace_back(layerSizes[i], layerSizes[i + 1], rng, !isOutputLayer);
-    }
+    Rng rng(kStreamInit);
+    
+    std::size_t i = 0;
+    for (; i + 2 < layerSizes.size(); i++)
+        layers_.emplace_back(layerSizes[i], layerSizes[i + 1], rng);
+
+    // output layer doesn't have relu
+    layers_.emplace_back(layerSizes[i], layerSizes[i + 1], rng, false);
 }
 
-std::vector<float> Mlp::Forward(const std::vector<float>& input)
+Var Mlp::Forward(const Var& input) const
 {
-    std::vector<float> activation = input;
-    for (Layer& layer : layers_) { activation = layer.Forward(activation); }
+    Var activation = input;
+    for (const Layer& layer : layers_) 
+        activation = layer.Forward(activation);
     return activation;
 }
 
-void Mlp::Backward(const std::vector<float>& outputGrad)
-{
-    std::vector<float> grad = outputGrad;
-    for (std::size_t i = layers_.size(); i-- > 0;) { grad = layers_[i].Backward(grad); }
+std::vector<Var> Mlp::Parameters() const {
+    std::vector<Var> result;
+    for (auto& l : layers_)
+        for (auto& p : l.Parameters())
+            result.push_back(p);
+    
+    return result;
 }
 
-void Mlp::ZeroGrad()
-{
-    for (Layer& layer : layers_) { layer.ZeroGrad(); }
-}
+void Mlp::CopyFrom(const Mlp& other) {
+    const std::vector<Var> to   = Parameters();
+    const std::vector<Var> from = other.Parameters();
 
-void Mlp::AdamStep(float learningRate, std::size_t batchSize)
-{
-    for (Layer& layer : layers_) { layer.AdamStep(learningRate, batchSize); }
-}
+    assert(to.size() == from.size());
 
-void Mlp::SgdStep(float learningRate, std::size_t batchSize)
-{
-    for (Layer& layer : layers_) { layer.SgdStep(learningRate, batchSize); }
+    for (std::size_t i = 0; i < to.size(); i++) {
+        std::vector<float>& a       = to[i].Value();
+        const std::vector<float>& b = from[i].Value();
+
+        assert(a.size() == b.size());
+
+        a = b;
+    };
 }
 
 bool Mlp::Save(const char* path) const
@@ -48,13 +58,13 @@ bool Mlp::Save(const char* path) const
     std::FILE* file = std::fopen(path, "wb");
     if (!file) { return false; }
 
-    const std::uint32_t count = static_cast<std::uint32_t>(layerSizes_.size());
-    bool ok = std::fwrite(&count, sizeof(count), 1, file) == 1;
-    for (std::size_t size : layerSizes_) {
-        const std::uint32_t value = static_cast<std::uint32_t>(size);
-        ok = ok && std::fwrite(&value, sizeof(value), 1, file) == 1;
+    bool ok = true;
+    for (const auto& p : Parameters()) {
+        const std::vector<float>& v = p.Value();
+        const uint64_t s = v.size();
+        ok = ok && std::fwrite(&s, sizeof(s), 1, file) == 1
+                && std::fwrite(v.data(), sizeof(float), s, file) == s;
     }
-    for (const Layer& layer : layers_) { ok = ok && layer.Save(file); }
 
     std::fclose(file);
     return ok;
@@ -65,13 +75,14 @@ bool Mlp::Load(const char* path)
     std::FILE* file = std::fopen(path, "rb");
     if (!file) { return false; }
 
-    std::uint32_t count = 0;
-    bool ok = std::fread(&count, sizeof(count), 1, file) == 1 && count == layerSizes_.size();
-    for (std::size_t i = 0; ok && i < layerSizes_.size(); i++) {
-        std::uint32_t value = 0;
-        ok = std::fread(&value, sizeof(value), 1, file) == 1 && value == layerSizes_[i];
+    bool ok = true;
+    for (const auto& p : Parameters()) {
+        std::vector<float>& v = p.Value();
+        uint64_t s;
+        ok = ok && std::fread(&s, sizeof(s), 1, file) == 1
+                && s == v.size()
+                && std::fread(v.data(), sizeof(float), s, file) == s;
     }
-    for (Layer& layer : layers_) { ok = ok && layer.Load(file); }
 
     std::fclose(file);
     return ok;

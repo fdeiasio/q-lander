@@ -1,16 +1,22 @@
 #include "autograd.hpp"
-#include <cstddef>
+#include <algorithm>
+#include <cassert>
 #include <vector>
+#include <cmath>
 
 static bool gradEnabled = true;
 NoGrad::NoGrad() : previous_(gradEnabled) { gradEnabled = false; }
 NoGrad::~NoGrad() { gradEnabled = previous_; }
 
 static void Visit(Node* node, std::vector<Node*>& topo) {
-    if (node->visited || !node->backward) { return; }
+    // allocate grad only when absolutely needed
+    if (node->grad.empty()) { node->grad.assign(node->value.size(), 0.0f); }
 
+    // skip visited nodes
+    if (node->visited || !node->backward) { return; }
     node->visited = true;
-    
+
+    // sort the graph topologically
     for (auto& p : node->parents) { Visit(p.get(), topo); }
     topo.push_back(node);
 }
@@ -19,7 +25,7 @@ void Var::Backward() const {
     std::vector<Node*> topo;
     Visit(node.get(), topo);
     
-    node->grad = 1.0f;
+    node->grad.assign(node->grad.size(), 1.0f);
     for (std::size_t i = topo.size(); i-- > 0; ) {
         topo[i]->backward(); 
         topo[i]->visited = false;
@@ -27,45 +33,104 @@ void Var::Backward() const {
 }
 
 Var Add(Var a, Var b) {
-    Var out(a.Value() + b.Value());
+    assert(a.Value().size() == b.Value().size());
+
+    std::vector<float> result(a.Value().size(), 0.0f);
+    for (std::size_t i = 0; i < result.size(); i++)
+        result[i] = a.Value()[i] + b.Value()[i];
+    
+    Var out(std::move(result));
     if (gradEnabled) {
         out.node->parents = { a.node, b.node };
         out.node->backward = [a, b, o = out.node.get()] {
-            a.Grad() += o->grad;
-            b.Grad() += o->grad;
+            for (std::size_t i = 0; i < o->grad.size(); i++) {
+                a.Grad()[i] += o->grad[i];
+                b.Grad()[i] += o->grad[i];
+            }
         };
     }
+    
     return out;
 }
 
-Var Mul(Var a, Var b) {
-    Var out(a.Value() * b.Value());
+Var MatMul(Var W, Var x) {
+    const size_t cols = x.Value().size();
+    const size_t rows = W.Value().size() / cols;
+
+    assert(rows * cols == W.Value().size());
+
+    std::vector<float> result(rows, 0.0f);
+    for (std::size_t r = 0; r < rows; r++) {
+        float sum{};
+        for (std::size_t c = 0; c < cols; c++)
+            sum += W.Value()[r * cols + c] * x.Value()[c];
+        result[r] = sum;
+    }
+    
+    Var out(std::move(result));
     if (gradEnabled) {
-        out.node->parents = { a.node, b.node };
-        out.node->backward = [a, b, o = out.node.get()] {
-            a.Grad() += o->grad * b.Value();
-            b.Grad() += o->grad * a.Value();
+        out.node->parents = { W.node, x.node };
+        out.node->backward = [W, x, rows, cols, o = out.node.get()] {
+            for (std::size_t r = 0; r < rows; r++) {
+                const float g = o->grad[r];
+                if (g == 0.0f) continue;
+                
+                for (std::size_t c = 0; c < cols; c++) {
+                    W.Grad()[r * cols + c] += g * x.Value()[c];
+                    x.Grad()[c] += g * W.Value()[r * cols + c];
+                }
+            }
         };
     }
+    
     return out;
 }
 
-#include "iostream"
+Var Gather(Var a, size_t i) {
+    assert(i < a.Value().size());
+    
+    Var out({a.Value()[i]});
+    if (gradEnabled) {
+        out.node->parents = { a.node };
+        out.node->backward = [a, i, o = out.node.get()] {
+            a.Grad()[i] += o->grad[0];
+        };
+    }
 
-int main() {
-    Var x(3.0f);
-    Var y(4.0f);
-    Var z(5.0f);
-
-    Var w = Add(Mul(x, y), z);
-
-    std::cout << w.Value() << "\n";
-
-    w.Backward();
-
-    std::cout << x.Grad() << "\n";
-    std::cout << y.Grad() << "\n";
-    std::cout << z.Grad() << "\n";
-    std::cout << w.Grad() << "\n";
+    return out;
 }
 
+Var Relu(Var a) {    
+    std::vector<float> result(a.Value().size());
+    for (std::size_t i = 0; i < result.size(); i++) 
+        result[i] = std::max(a.Value()[i], 0.0f);
+
+    Var out(std::move(result));
+    if (gradEnabled) {
+        out.node->parents = { a.node };
+        out.node->backward = [a, o = out.node.get()] {
+            for (std::size_t i = 0; i < o->grad.size(); i++) 
+                if (a.Value()[i] > 0.0f) { a.Grad()[i] += o->grad[i]; }
+        };
+    }
+
+    return out;
+}   
+
+Var HuberLoss(Var q, float target) {
+    assert(q.Value().size() == 1);
+
+    const float error = q.Value()[0] - target;
+    const float size  = std::fabs(error);
+    const float loss  = size <= 1.0f ? 0.5f * error * error : size - 0.5f;
+
+    Var out({ loss });
+    if (gradEnabled) {
+        out.node->parents = { q.node };
+        out.node->backward = [q, error, o = out.node.get()] {
+            q.Grad()[0] += o->grad[0] * std::clamp(error, -1.0f, 1.0f);
+        };
+    }
+
+    return out;
+}

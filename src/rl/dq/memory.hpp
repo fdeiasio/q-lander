@@ -16,27 +16,27 @@ struct Transition
     bool        done;
 };
 
-class ReplayBuffer
+template<class T>
+class RingBuffer
 {
 public:
-    ReplayBuffer(std::size_t capacity, Rng& rng) : capacity_(capacity), rng_(rng) { data_.reserve(capacity); }
+    RingBuffer(std::size_t capacity) : capacity_(capacity) { data_.reserve(capacity); }
 
-    void Push(const Transition& transition)
+    void Push(const T& item)
     {
-        if (data_.size() < capacity_) { data_.push_back(transition); }
-        else { data_[next_] = transition; }
+        if (data_.size() < capacity_) { data_.push_back(item); }
+        else { data_[next_] = item; }
         next_ = (next_ + 1) % capacity_;
     }
 
+    const T& Peek(const std::size_t i) const { return data_[i]; }
+    const T& Sample(Rng& rng) const { return Peek(rng.UniformInt(0, Size())); }
     std::size_t Size() const { return data_.size(); }
 
-    const Transition& Sample() { return data_[rng_.UniformInt(0, data_.size())]; }
-
 private:
-    std::size_t             capacity_;
-    Rng&                    rng_;
-    std::size_t             next_ = 0;
-    std::vector<Transition> data_;
+    const std::size_t    capacity_;
+    std::size_t          next_ = 0;
+    std::vector<T>       data_;
 };
 
 class ReplayMemory
@@ -55,10 +55,12 @@ public:
     {
         const float roll = rng_.Uniform(0, 1);
 
-        if (roll < kWinFraction   && wins_.Size()    >= kTerminalMinSize) { return wins_.Sample(); }
-        if (roll < kCrashFraction && crashes_.Size() >= kTerminalMinSize) { return crashes_.Sample(); }
-
-        return buffer_.Sample();
+        if (roll < kWinFraction   && wins_.Size()    >= kTerminalMinSize)
+            return wins_.Sample(rng_); 
+        if (roll < kCrashFraction && crashes_.Size() >= kTerminalMinSize) 
+            return crashes_.Sample(rng_);
+        else 
+            return buffer_.Sample(rng_);
     }
 
 private:
@@ -68,8 +70,9 @@ private:
     static constexpr float       kWinFraction      = 0.125f;
     static constexpr float       kCrashFraction    = kWinFraction + 0.125f;
 
-    Rng          rng_{kStreamReplay};
-    ReplayBuffer buffer_{kReplayCapacity, rng_};
-    ReplayBuffer wins_{kTerminalCapacity, rng_};
-    ReplayBuffer crashes_{kTerminalCapacity, rng_};
+    Rng rng_{kStreamReplay};
+    
+    RingBuffer<Transition> buffer_{kReplayCapacity};
+    RingBuffer<Transition> wins_{kTerminalCapacity};
+    RingBuffer<Transition> crashes_{kTerminalCapacity};
 };

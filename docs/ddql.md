@@ -21,8 +21,6 @@ Code: `src/rl/dq/`. Parameters: `dqagent.hpp` (schedules), `dqagent.cpp` (networ
 - Adam (β₁ 0.9, β₂ 0.999, ε 1e-8), learning rate 3e-4 decaying linearly to 3e-5 at episode 225k;
 - the target network is a full copy of the online network every 4,000 decisions.
 
-`SgdStep` is kept in `Layer`/`Mlp` as an alternative to `AdamStep`. With the current learning rate SGD does not learn (0% after 34k episodes); it would need its own tuning, around 1e-2.
-
 **Exploration.** ε decays exponentially from 1.0 to 0.001 over 40k episodes. Shorter decays (5k to 20k) fall into the hover trap on every seed tried (2 or 3 each). Greedy ties go to the first action (no random tie-break).
 
 ## Parameters

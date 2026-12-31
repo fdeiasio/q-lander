@@ -40,12 +40,17 @@ std::size_t QAgent::GreedyAction(const Lander& state)
     return ties[rng_.UniformInt(0, n)];
 }
 
+std::size_t QAgent::RandomAction()
+{
+    return rng_.UniformInt(0, kNumActions);
+}
+
 std::size_t QAgent::ChooseAction(const Lander& state, float epsilon)
 {
-    if (rng_.Uniform(0, 1) < epsilon) {
-        return rng_.UniformInt(0, kNumActions);
-    }
-    return GreedyAction(state);
+    if (rng_.Uniform(0, 1) < epsilon) 
+        return RandomAction();
+    else 
+        return GreedyAction(state);
 }
 
 void QAgent::Update(const Lander& state, std::size_t action, RewardFn reward, const Lander& next, float alpha)

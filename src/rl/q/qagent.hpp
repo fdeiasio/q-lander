@@ -22,7 +22,7 @@ public:
     // ========================== LEARNING RATE ================
     static constexpr float kAlphaStart    = 0.5f;
     static constexpr float kAlphaMin      = 0.001f;
-    static constexpr int   kAlphaEpisodes = 1000000;
+    static constexpr int   kAlphaEpisodes = kMaxEpisodes;
 
     static float Alpha(int episode)
     {
@@ -44,6 +44,7 @@ public:
     QAgent() : weights_(kNumActions * TileCoder::kNumTiles, 0.0f) {}
 
     std::size_t GreedyAction(const Lander& state);
+    std::size_t RandomAction();
     std::size_t ChooseAction(const Lander& state, float epsilon);
 
     void Update(const Lander& state, std::size_t action, RewardFn reward, const Lander& next, float alpha);

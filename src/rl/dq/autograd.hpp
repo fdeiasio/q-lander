@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <vector>
+#include <utility>
 
 class NoGrad {
 public:
@@ -13,8 +15,8 @@ private:
 };
 
 struct Node {
-    float value;
-    float grad = 0.0f;
+    std::vector<float> value;
+    std::vector<float> grad;
     std::vector<std::shared_ptr<Node>> parents;
     std::function<void()> backward;
     bool visited = false;
@@ -23,13 +25,16 @@ struct Node {
 struct Var {
     std::shared_ptr<Node> node = std::make_shared<Node>();
 
-    explicit Var(float value) { node->value = value; }
+    explicit Var(std::vector<float> value) { node->value = std::move(value); }
 
-    float& Value() const { return node->value; }
-    float& Grad()  const { return node->grad;  }
+    std::vector<float>& Value() const { return node->value; }
+    std::vector<float>& Grad()  const { return node->grad;  }
 
     void Backward() const;
 };
 
 Var Add(Var a, Var b);
-Var Mul(Var a, Var b);
+Var MatMul(Var a, Var b);
+Var Gather(Var a, std::size_t i);
+Var Relu(Var a);
+Var HuberLoss(Var q, float target);
