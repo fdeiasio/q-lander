@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 
@@ -7,46 +8,65 @@
 
 constexpr int kValidationEpisodes = 2000;
 
-template <class AgentT>
-void Report(AgentT& agent, int episode, int& wins, float& best)
+struct Stats
 {
-    const float rate  = SuccessRate(agent, kStreamValidation, kValidationEpisodes);
-    const bool  saved = rate >= best;
-    if (saved) {
-        best = rate;
-        agent.Save();
+    long   decisions = 0;
+    double seconds   = 0;
+    int    wins      = 0;
+};
+
+template <class AgentT>
+void TrainEpisode(AgentT& agent, Lander lander, int episode, Stats& stats)
+{
+    const auto  begin   = std::chrono::steady_clock::now();
+    const float epsilon = AgentT::Epsilon(episode);
+    const float alpha   = AgentT::Alpha(episode);
+
+    while (!lander.IsFinished()) {
+        const Lander      start  = lander;
+        const std::size_t action = agent.ChooseAction(lander, epsilon);
+
+        lander.Update(kActions[action], kFrameSkip);
+        agent.Update(start, action, Reward, lander, alpha);
+        stats.decisions++;
     }
 
-    std::printf("episode %6d  success %5.1f%%  validation %5.1f%%  epsilon %.3f  alpha %.2e%s\n",
-        episode, 100.0f * static_cast<float>(wins) / AgentT::kReportEvery, 100.0f * rate,
-        static_cast<double>(AgentT::Epsilon(episode)), static_cast<double>(AgentT::Alpha(episode)),
-        saved ? "  saved" : "");
+    stats.wins    += (lander.status == Status::Won);
+    stats.seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+}
 
-    wins = 0;
+template <class AgentT>
+void PrintRow(int episode, const Stats& stats, float validation)
+{
+    const float epsilon = AgentT::Epsilon(episode);
+    const float success = static_cast<float>(stats.wins) / AgentT::kReportEvery;
+
+    std::printf("%d,%ld,%.2f,%.4f,%.4f,%.4f\n", episode, stats.decisions, stats.seconds, epsilon, success, validation);
+    std::fflush(stdout);  // so that a redirected file grows during training
 }
 
 template <class AgentT>
 int Train()
 {
     AgentT agent;
-    Rng starts{kStreamTrain};
+    Rng    starts{kStreamTrain};
+    Stats  stats;
+    float  best = -1;
 
-    int   wins =  0;
-    float best = -1;
+    std::printf("episode,decisions,seconds,epsilon,train_success,validation_success\n");
+
     for (int episode = 1; episode <= AgentT::kMaxEpisodes; episode++) {
-        Lander lander = RandomLander(starts);
+        TrainEpisode(agent, RandomLander(starts), episode, stats);
+        if (episode % AgentT::kReportEvery != 0) { continue; }
 
-        while (!lander.IsFinished()) {
-            const Lander start = lander;
-
-            const std::size_t action = agent.ChooseAction(lander, AgentT::Epsilon(episode));
-            lander.Update(kActions[action], kFrameSkip);
-
-            agent.Update(start, action, Reward, lander, AgentT::Alpha(episode));
+        const float validation = SuccessRate(agent, kStreamValidation, kValidationEpisodes);
+        if (validation >= best) {
+            best = validation;
+            agent.Save();
         }
 
-        wins += (lander.status == Status::Won);
-        if (episode % AgentT::kReportEvery == 0) { Report(agent, episode, wins, best); }
+        PrintRow<AgentT>(episode, stats, validation);
+        stats.wins = 0;
     }
 
     return 0;

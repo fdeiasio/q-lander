@@ -33,7 +33,7 @@ public:
     // ========================== EXPLORATION ==================
     static constexpr float kEpsilonStart    = 1.0f;
     static constexpr float kEpsilonMin      = 0.001f;
-    static constexpr int   kEpsilonEpisodes = 600000;
+    static constexpr int   kEpsilonEpisodes = 200000;
 
     static float Epsilon(int episode)
     {

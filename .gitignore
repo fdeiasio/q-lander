@@ -4,3 +4,4 @@
 /raylib/lib/*.so*
 /weights/
 /perf/
+/report/data/

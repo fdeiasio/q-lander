@@ -23,7 +23,7 @@ Code: `src/rl/dq/`. Parameters: `dqagent.hpp` (schedules), `dqagent.cpp` (networ
 
 `SgdStep` is kept in `Layer`/`Mlp` as an alternative to `AdamStep`. With the current learning rate SGD does not learn (0% after 34k episodes); it would need its own tuning, around 1e-2.
 
-**Exploration.** ε decays exponentially from 1.0 to 0.001 over 40k episodes. Greedy ties go to the first action (no random tie-break).
+**Exploration.** ε decays exponentially from 1.0 to 0.001 over 40k episodes. Shorter decays (5k to 20k) fall into the hover trap on every seed tried (2 or 3 each). Greedy ties go to the first action (no random tie-break).
 
 ## Parameters
 

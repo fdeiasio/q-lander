@@ -106,13 +106,18 @@ The same build and seed give the same run. Training, validation and test starts 
 
 1. scores the greedy policy on 2,000 validation starts (`SuccessRate` in `evaluate.hpp`);
 2. saves the weights if that score ties or beats the best so far (a tie favours the later, more-trained network);
-3. prints a line like
+3. prints a CSV row (`make -s train q > q.csv` saves it to a file):
 
-```
-episode  42000  success  93.1%  validation  99.6%  epsilon 0.002  alpha 2.50e-04  saved
-```
+| Column | Meaning |
+|---|---|
+| `episode` | episodes so far |
+| `decisions` | decisions so far, the experience the agent has used |
+| `seconds` | training time so far, without validation |
+| `epsilon` | exploration rate |
+| `train_success` | win rate over the last report window |
+| `validation_success` | greedy win rate on the validation starts |
 
-`success` is the training win rate over the last report window, with exploration on, so it is noisy and lower than the greedy score. The saved file is always the best network seen, not the last one, because DQN in particular wobbles between checkpoints.
+`train_success` is measured with exploration on, so it is noisy and lower than the greedy score. The saved file is always the best network seen, not the last one, because DQN in particular wobbles between checkpoints.
 
 `make eval` scores the saved network on 20,000 test starts.
 

@@ -27,7 +27,7 @@ w[a][tile] += α / kTilings · δ                     for each active tile of s
 | `kTilesPerDim` | 8 | 6 is too coarse, 10 is no better |
 | `kGamma` | 0.97 per decision, shared with dq (`reward.hpp`) | best of 0.94 to 0.988; 0.98 drops to 76–98% and 0.988 collapses (about 1%) |
 | α | 0.5 → 0.001, linear over 1M episodes | |
-| ε | 1.0 → 0.001, exponential over 600k episodes | |
+| ε | 1.0 → 0.001, exponential over 200k episodes | reaches 99% validation after about 105k episodes, against 152k with 600k; below 200k it learns more slowly |
 | `kMaxEpisodes` | 1,000,000 | |
 | `kReportEvery` | 10,000 | |
 
