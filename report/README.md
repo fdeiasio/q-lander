@@ -1,24 +1,15 @@
 # Report
 
-Written in [Typst](https://typst.app). See the [installation instructions](https://github.com/typst/typst#installation).
-
-From this directory:
+Written in [Typst](https://typst.app). To build `main.pdf`:
 
 ```sh
-typst compile main.typ   # build main.pdf
-typst watch main.typ     # rebuild on every change
+typst compile main.typ
 ```
 
-The text is in `chapters/`, images are in `assets/`, graphs are in `figures/`.
-
-## Data
-
-The graphs read their data from `data/`, which is not in git. Generate it before
-compiling, from the root of the project:
+To regenerate the graph data, from the root of the project:
 
 ```sh
-mkdir -p report/data
-make -s train q > report/data/q.csv   # about 20 seconds
+make bin/train
+make -s train q  > report/data/q.csv
+make -s train dq > report/data/dq.csv
 ```
-
-This also retrains the agent and overwrites `weights/q.bin`.

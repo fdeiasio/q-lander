@@ -4,7 +4,7 @@ OPTFLAGS  = -O3 -march=native -ffast-math -fno-finite-math-only
 DBGFLAGS  = -g -fno-omit-frame-pointer
 WARNFLAGS = -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS  = -std=c++17 $(OPTFLAGS) $(DBGFLAGS) $(WARNFLAGS) -I./src -I./raylib/include -MMD -MP
-LIBS      = ./raylib/lib/libraylib.a -lGL -lm -lpthread -ldl -lrt -lX11
+LIBS      = ./raylib/lib/libraylib.a -lm -lpthread -ldl -lrt
 
 obj = $(patsubst %.cpp,build/%.o,$(wildcard $(1)))
 

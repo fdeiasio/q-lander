@@ -6,29 +6,29 @@ A Double DQN agent in C++17 with a from-scratch autograd engine and no machine l
 
 | Agent | Test success | Parameters | Training |
 |---|---|---|---|
-| Double DQN | 99.67–100% (9 seeds) | 4,934 | 40k episodes, about 40 seconds |
+| Double DQN | 99.17–100% (9 seeds) | 4,934 | 60k episodes, about 55 seconds |
 | Q-learning with tile coding | 99.8–99.9% | 5.7 million | 1M episodes, about 20 seconds |
 
 Success is measured on 20,000 starts never used in training. Times are for one core of a Ryzen 7 7735HS.
 
 ## Try it
 
-Needs Linux, `g++`, `make` and the X11/GL development libraries. raylib is included.
+Needs 64-bit Linux on an Intel or AMD PC, with `g++` and `make`. raylib is included.
 
     make               # build everything
-    make watch dq      # watch the trained Double DQN agent
     make game          # play it yourself: arrows rotate, space thrusts
     make train [q|dq]  # train an agent (default: q)
+    make watch [q|dq]  # watch a trained agent play
     make eval  [q|dq]  # score a trained agent
 
-The Double DQN weights are in the repository. The Q-learning ones are 22 MB, so run `make train q` before watching that agent.
+Trained weights are not in the repository, so train an agent before watching or scoring it. Either one takes about a minute or less, and the best network is saved in `weights/`.
 
 ## The autograd engine
 
-About 200 lines in [`autograd.cpp`](src/rl/dq/autograd.cpp). The graph is built while the operations run, as in PyTorch:
+About 230 lines in [`autograd.cpp`](src/rl/dq/autograd.cpp). The graph is built while the operations run, as in PyTorch:
 
 ```cpp
-Var w({ 0.5f, -1.0f, 2.0f, 0.3f });         // 2 x 2 weights
+Var w({ 0.5f, -1.0f, 2.0f, 0.3f });                 // 2 x 2 weights
 Var b({ 0.0f, 0.1f });
 Var x({ 1.0f, 2.0f });
 
@@ -37,7 +37,7 @@ Var loss = HuberLoss(Gather(q, { 1 }), { 1.0f });   // only the second output, t
 loss.Backward();                                    // fills w.Grad(), b.Grad(), x.Grad()
 
 {
-    NoGrad guard;                           // no graph is recorded in this scope
+    NoGrad guard;                                   // no graph is recorded in this scope
     Var prediction = Linear(w, x, b);
 }
 ```

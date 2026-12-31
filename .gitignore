@@ -1,8 +1,7 @@
 /build/
 /bin/
-*.o
-/raylib/lib/*.so*
-/weights/q.bin
 /perf/
-/report/data/
 /docs/
+/weights/
+
+/raylib/lib/*.so*
