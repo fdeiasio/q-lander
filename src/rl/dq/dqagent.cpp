@@ -47,32 +47,53 @@ std::size_t DQAgent::ChooseAction(const Lander& state, float epsilon)
 // ========================== LEARNING =====================
 constexpr std::size_t kBatchSize        = 32;
 constexpr std::size_t kWarmupSize       = 5000;
-constexpr std::size_t kTrainEvery       = 4;
-constexpr std::size_t kTargetSyncEvery  = 4000;
+constexpr std::size_t kTrainEvery       = 8;
+constexpr std::size_t kTargetSyncEvery  = 5000;
 
 void DQAgent::Train(float alpha)
 {
-    adam_.ZeroGrad();
+    std::vector<float>       states;
+    std::vector<std::size_t> actions;
+    std::vector<float>       targets;
+    std::vector<float>       nextStates;
+    std::vector<bool>        isTerminal;
 
+    // create batch
     for (std::size_t i = 0; i < kBatchSize; i++) {
         const Transition& t = memory_.Sample();
 
-        // calculate target
-        float target = t.reward;
-        if (!t.done) {
-            NoGrad guard;
-            
-            const Var nextState = ToVar(t.nextState);
-            const std::size_t bestNext = Argmax(net_.Forward(nextState).Value());
-            target += kGamma * target_.Forward(nextState).Value()[bestNext];
-        }
-
-        const Var state = ToVar(t.state);
-        const Var q     = Gather(net_.Forward(state), t.action);
-        const Var loss  = HuberLoss(q, target);
-
-        loss.Backward();
+        states.insert(states.end(), t.state.begin(), t.state.end());
+        actions.push_back(t.action);
+        targets.push_back(t.reward);
+        nextStates.insert(nextStates.end(), t.nextState.begin(), t.nextState.end());
+        isTerminal.push_back(t.done);
     }
+    
+    // calculate targets
+    {
+        NoGrad guard;
+
+        const Var next(std::move(nextStates));
+        const Var online = net_.Forward(next);
+        const Var target = target_.Forward(next);
+
+        for (std::size_t i = 0; i < kBatchSize; i++) {
+            if (isTerminal[i]) continue;
+            
+            const float* q = &online.Value()[i * kNumActions];
+            const std::size_t bestNext = std::max_element(q, q + kNumActions) - q;
+            targets[i] += kGamma * target.Value()[i * kNumActions + bestNext];
+        };
+    }
+
+    // compute backprop
+    adam_.ZeroGrad();
+    
+    const Var state = Var(std::move(states));
+    const Var q     = Gather(net_.Forward(state), actions);
+    const Var loss  = HuberLoss(q, targets);
+
+    loss.Backward();
 
     adam_.Step(alpha);
 }
@@ -93,7 +114,7 @@ void DQAgent::Update(const Lander& state, std::size_t action, RewardFn reward, c
     if (memory_.Size() < kWarmupSize) { return; }
 
     steps_++;
-    if (steps_ % kTrainEvery == 0) { Train(learningRate); }
+    if (steps_ % kTrainEvery == 0)      { Train(learningRate);    }
     if (steps_ % kTargetSyncEvery == 0) { target_.CopyFrom(net_); }
 }
 

@@ -86,72 +86,102 @@ Var MatMul(Var W, Var x) {
     return out;
 }
 
-Var Linear(Var W, Var x, Var b) {
-    const std::size_t rows = b.Value().size();
-    const std::size_t cols = x.Value().size();
-    assert(rows * cols == W.Value().size());
-
-    const float* w  = W.Value().data();
-    const float* in = x.Value().data();
-
-    std::vector<float> result = b.Value();    // start from the biases
-
+static void LinearForward(const float* W, const float* x, const float* b,
+    float* y, std::size_t rows, std::size_t cols) 
+{   
+    std::copy(b, b+rows, y);
+    
     std::size_t r = 0;
     for (; r + 4 <= rows; r += 4) {
-        const float* w0 = &w[r * cols];
+        const float* w0 = &W[r * cols];
         const float* w1 = w0 + cols;
         const float* w2 = w1 + cols;
         const float* w3 = w2 + cols;
 
         float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
         for (std::size_t c = 0; c < cols; c++) {
-            s0 += w0[c] * in[c];
-            s1 += w1[c] * in[c];
-            s2 += w2[c] * in[c];
-            s3 += w3[c] * in[c];
+            s0 += w0[c] * x[c];
+            s1 += w1[c] * x[c];
+            s2 += w2[c] * x[c];
+            s3 += w3[c] * x[c];
         }
-        result[r]     += s0;
-        result[r + 1] += s1;
-        result[r + 2] += s2;
-        result[r + 3] += s3;
+        
+        y[r + 0] += s0;
+        y[r + 1] += s1;
+        y[r + 2] += s2;
+        y[r + 3] += s3;
     }
 
     // rows left over
     for (; r < rows; r++) {
         float sum = 0;
         for (std::size_t c = 0; c < cols; c++)  
-            sum += w[r * cols + c] * in[c];
-        result[r] += sum;
+            sum += W[r * cols + c] * x[c];
+        y[r] += sum;
     }
+}
+
+static void LinearBackward(const float* W, const float* x, const float* dy,
+    float* dW, float* dx, float* db, std::size_t rows, std::size_t cols)
+{
+    for (std::size_t r = 0; r < rows; r++) {
+        const float g = dy[r];
+        if (g == 0.0f) { continue; }
+
+        db[r] += g;
+        for (std::size_t c = 0; c < cols; c++) {
+            dW[r * cols + c] += g * x[c];
+            dx[c]            += g * W[r * cols + c];
+        }
+    }
+}
+
+Var Linear(Var W, Var x, Var b) {
+    const std::size_t rows    = b.Value().size();
+    const std::size_t cols    = W.Value().size() / rows;
+    const std::size_t batches = x.Value().size() / cols;
+    assert(rows * cols    == W.Value().size());
+    assert(cols * batches == x.Value().size());
+
+    std::vector<float> result(batches * rows); 
+
+    for (std::size_t n = 0; n < batches; n++)
+        LinearForward(
+            W.Value().data(), &x.Value()[n * cols], b.Value().data(), 
+            &result[n * rows], rows, cols);
 
     Var out(std::move(result));
     if (gradEnabled) {
         out.node->parents = { W.node, x.node, b.node };
-        out.node->backward = [W, x, b, rows, cols, o = out.node.get()] {
-            for (std::size_t r = 0; r < rows; r++) {
-                const float g = o->grad[r];
-                if (g == 0.0f) { continue; }
-
-                b.Grad()[r] += g;
-                for (std::size_t c = 0; c < cols; c++) {
-                    W.Grad()[r * cols + c] += g * x.Value()[c];
-                    x.Grad()[c]            += g * W.Value()[r * cols + c];
-                }
-            }
+        out.node->backward = [W, x, b, rows, cols, batches, o = out.node.get()] {
+            for (std::size_t n = 0; n < batches; n++)
+                LinearBackward(
+                    W.Value().data(), &x.Value()[n * cols], &o->grad[n * rows],    
+                    W.Grad().data(),  &x.Grad()[n * cols],  b.Grad().data(),      
+                    rows, cols);
         };
     }
 
     return out;
 }
 
-Var Gather(Var a, size_t i) {
-    assert(i < a.Value().size());
+Var Gather(Var a, std::vector<size_t> index) {
+    const std::size_t cols = a.Value().size() / index.size();
+
+    for (auto& i : index) 
+        assert(i < cols);
+
+    std::vector<float> result(index.size());
+    for (std::size_t i = 0; i < index.size(); i++) {
+        result[i] = a.Value()[cols * i + index[i]];
+    }
     
-    Var out({a.Value()[i]});
+    Var out(std::move(result));
     if (gradEnabled) {
         out.node->parents = { a.node };
-        out.node->backward = [a, i, o = out.node.get()] {
-            a.Grad()[i] += o->grad[0];
+        out.node->backward = [a, index, cols, o = out.node.get()] {
+            for (std::size_t i = 0; i < index.size(); i++)
+                a.Grad()[cols * i + index[i]] += o->grad[i];
         };
     }
 
@@ -173,20 +203,26 @@ Var Relu(Var a) {
     }
 
     return out;
-}   
+}
 
-Var HuberLoss(Var q, float target) {
-    assert(q.Value().size() == 1);
+Var HuberLoss(Var q, std::vector<float> targets) {
+    assert(q.Value().size() == targets.size());
 
-    const float error = q.Value()[0] - target;
-    const float size  = std::fabs(error);
-    const float loss  = size <= 1.0f ? 0.5f * error * error : size - 0.5f;
+    std::vector<float> loss(targets.size());
+    std::vector<float> error(targets.size());
+    
+    for (std::size_t i = 0; i < error.size(); i++) {
+        error[i] = q.Value()[i] - targets[i];
+        const float size  = std::fabs(error[i]);
+        loss[i]  = size <= 1.0f ? 0.5f * error[i] * error[i] : size - 0.5f;
+    }
 
-    Var out({ loss });
+    Var out(std::move(loss));
     if (gradEnabled) {
         out.node->parents = { q.node };
         out.node->backward = [q, error, o = out.node.get()] {
-            q.Grad()[0] += o->grad[0] * std::clamp(error, -1.0f, 1.0f);
+            for (std::size_t i = 0; i < error.size(); i++)
+                q.Grad()[i] += o->grad[i] * std::clamp(error[i], -1.0f, 1.0f);
         };
     }
 
