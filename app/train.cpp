@@ -19,8 +19,8 @@ template <class AgentT>
 void TrainEpisode(AgentT& agent, Lander lander, int episode, Stats& stats)
 {
     const auto  begin   = std::chrono::steady_clock::now();
-    const float epsilon = AgentT::Epsilon(episode);
-    const float alpha   = AgentT::Alpha(episode);
+    const float epsilon = AgentT::kEpsilon.Exponential(episode);
+    const float alpha   = AgentT::kAlpha.Linear(episode);
 
     while (!lander.IsFinished()) {
         const Lander      start  = lander;
@@ -38,7 +38,7 @@ void TrainEpisode(AgentT& agent, Lander lander, int episode, Stats& stats)
 template <class AgentT>
 void PrintRow(int episode, const Stats& stats, float validation)
 {
-    const float epsilon = AgentT::Epsilon(episode);
+    const float epsilon = AgentT::kEpsilon.Exponential(episode);
     const float success = static_cast<float>(stats.wins) / AgentT::kReportEvery;
 
     std::printf("%d,%ld,%.2f,%.4f,%.4f,%.4f\n", episode, stats.decisions, stats.seconds, epsilon, success, validation);

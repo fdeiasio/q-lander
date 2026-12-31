@@ -1,13 +1,12 @@
 #pragma once
 
-#include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <vector>
 
 #include "game/core.hpp"
 #include "rl/actions.hpp"
 #include "rl/reward.hpp"
+#include "rl/schedule.hpp"
 #include "shared/rng.hpp"
 #include "tilecoder.hpp"
 
@@ -19,27 +18,8 @@ public:
     static constexpr int         kReportEvery = 10000;
     static constexpr const char* kWeightsPath = "weights/q.bin";
 
-    // ========================== LEARNING RATE ================
-    static constexpr float kAlphaStart    = 0.5f;
-    static constexpr float kAlphaMin      = 0.001f;
-    static constexpr int   kAlphaEpisodes = kMaxEpisodes;
-
-    static float Alpha(int episode)
-    {
-        const float progress = std::min(1.0f, static_cast<float>(episode) / kAlphaEpisodes);
-        return kAlphaStart - (kAlphaStart - kAlphaMin) * progress;
-    }
-
-    // ========================== EXPLORATION ==================
-    static constexpr float kEpsilonStart    = 1.0f;
-    static constexpr float kEpsilonMin      = 0.001f;
-    static constexpr int   kEpsilonEpisodes = 200000;
-
-    static float Epsilon(int episode)
-    {
-        const float progress = static_cast<float>(episode) / kEpsilonEpisodes;
-        return std::max(kEpsilonMin, kEpsilonStart * std::pow(kEpsilonMin / kEpsilonStart, progress));
-    }
+    static constexpr Schedule kAlpha   { 0.5f, 0.001f, kMaxEpisodes };
+    static constexpr Schedule kEpsilon { 1.0f, 0.001f, 200000       };
 
     QAgent() : weights_(kNumActions * TileCoder::kNumTiles, 0.0f) {}
 

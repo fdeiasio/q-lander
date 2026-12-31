@@ -1,11 +1,10 @@
 #pragma once
 
-#include <algorithm>
-#include <cmath>
 #include <cstddef>
 
 #include "game/core.hpp"
 #include "rl/reward.hpp"
+#include "rl/schedule.hpp"
 #include "shared/rng.hpp"
 #include "mlp.hpp"
 #include "memory.hpp"
@@ -19,27 +18,9 @@ public:
     static constexpr int         kReportEvery = 1000;
     static constexpr const char* kWeightsPath = "weights/dq.bin";
 
-    // ========================== LEARNING RATE ================
-    static constexpr float kAlphaStart    = 0.0003f;
-    static constexpr float kAlphaMin      = 0.00003f;
-    static constexpr int   kAlphaEpisodes = 225000;
-
-    static float Alpha(int episode)
-    {
-        const float progress = std::min(1.0f, static_cast<float>(episode) / kAlphaEpisodes);
-        return kAlphaStart - (kAlphaStart - kAlphaMin) * progress;
-    }
-
-    // ========================== EXPLORATION ==================
-    static constexpr float kEpsilonStart    = 1.0f;
-    static constexpr float kEpsilonMin      = 0.001f;
-    static constexpr int   kEpsilonEpisodes = 40000;
-
-    static float Epsilon(int episode)
-    {
-        const float progress = static_cast<float>(episode) / kEpsilonEpisodes;
-        return std::max(kEpsilonMin, kEpsilonStart * std::pow(kEpsilonMin / kEpsilonStart, progress));
-    }
+    // ========================== SCHEDULES ====================
+    static constexpr Schedule kAlpha   { 0.0005f, 0.00005f, kMaxEpisodes };
+    static constexpr Schedule kEpsilon { 1.0f,    0.001f,   40000        };
 
     DQAgent();
 
