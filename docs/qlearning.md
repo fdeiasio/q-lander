@@ -1,6 +1,6 @@
 # q: tile-coding Q-learning
 
-Code: `src/rl/q/`. Parameters: `qparams.hpp`. The shared environment (features, reward, frame skip) is described in [guide.md](guide.md).
+Code: `src/rl/q/`. Parameters: `qparams.hpp`, and `tilecoder.hpp` for the tile coding. The shared environment (features, reward, frame skip) is described in [guide.md](guide.md).
 
 ## How it works
 

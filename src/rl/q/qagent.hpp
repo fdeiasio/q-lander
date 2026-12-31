@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "game/core.hpp"
+#include "rl/actions.hpp"
 #include "rl/reward.hpp"
 #include "shared/rng.hpp"
 #include "qparams.hpp"
@@ -18,7 +19,7 @@ public:
     static float Alpha(int episode)   { return q::Alpha(episode); }
     static float Epsilon(int episode) { return q::Epsilon(episode); }
 
-    QAgent() : weights_(kNumActions * q::kNumTiles, 0.0f) {}
+    QAgent() : weights_(kNumActions * TileCoder::kNumTiles, 0.0f) {}
 
     std::size_t GreedyAction(const Lander& state);
     std::size_t ChooseAction(const Lander& state, float epsilon);

@@ -6,7 +6,6 @@
 Features Normalize(const Lander& l)
 {
     const float h = kGroundHeight - l.y;
-
     const float landRange  = 1000;
     const float landTime   = (-l.vy + std::sqrt(l.vy * l.vy + 2 * kGravity * h)) / kGravity;
     const float landOffset = l.x + l.vx * landTime - kPadCenter;

@@ -14,22 +14,19 @@ const TileCoder::Tiles& QAgent::TilesOf(const Lander& state)
     return cachedTiles_;
 }
 
-std::vector<float> QAgent::QValues(const TileCoder::Tiles& tiles) const
-{
-    std::vector<float> q(kNumActions, 0.0f);
-    for (std::size_t a = 0; a < kNumActions; a++) {
-        const float* w = &weights_[a * q::kNumTiles];
-        for (std::size_t tile : tiles) { q[a] += w[tile]; }
-    }
-    return q;
-}
-
 float QAgent::QValue(const TileCoder::Tiles& tiles, std::size_t action) const
 {
-    const float* w = &weights_[action * q::kNumTiles];
+    const float* w = &weights_[action * TileCoder::kNumTiles];
     float value = 0.0f;
     for (std::size_t tile : tiles) { value += w[tile]; }
     return value;
+}
+
+std::vector<float> QAgent::QValues(const TileCoder::Tiles& tiles) const
+{
+    std::vector<float> q(kNumActions, 0.0f);
+    for (std::size_t a = 0; a < kNumActions; a++) { q[a] = QValue(tiles, a); }
+    return q;
 }
 
 std::size_t QAgent::GreedyAction(const Lander& state)
@@ -53,16 +50,19 @@ std::size_t QAgent::ChooseAction(const Lander& state, float epsilon)
 
 void QAgent::Update(const Lander& state, std::size_t action, RewardFn reward, const Lander& next, float alpha)
 {
+    const float k = static_cast<float>(TileCoder::kTilings);
     const TileCoder::Tiles tiles = TilesOf(state);  // copy: TilesOf(next) overwrites the cache
 
     float target = reward(state, next);
-    if (!next.IsFinished()) {
+    
+    // A finished episode has no Q(s_t+1, a)
+    if (!next.IsFinished()) {  
         const auto q = QValues(TilesOf(next));
         target += kGamma * *std::max_element(q.begin(), q.end());
     }
 
-    const float step = alpha / static_cast<float>(q::kTilings) * (target - QValue(tiles, action));
-    float* w = &weights_[action * q::kNumTiles];
+    const float step = alpha / k * (target - QValue(tiles, action));
+    float* w = &weights_[action * TileCoder::kNumTiles];
     for (std::size_t tile : tiles) { w[tile] += step; }
 }
 
