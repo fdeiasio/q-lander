@@ -21,5 +21,4 @@ mkdir -p report/data
 make -s train q > report/data/q.csv   # about 20 seconds
 ```
 
-This also retrains the agent and overwrites `weights/q.bin`. The columns are
-described in [guide.md](../docs/guide.md#training-validation-and-test).
+This also retrains the agent and overwrites `weights/q.bin`.
