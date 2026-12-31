@@ -19,12 +19,14 @@ public:
     static constexpr const char* kWeightsPath = "weights/dq.bin";
 
     // ========================== LEARNING RATE ================
-    static constexpr float kLearningRate = 0.0003f;
+    static constexpr float kAlphaStart    = 0.0003f;
+    static constexpr float kAlphaMin      = 0.00003f;
+    static constexpr int   kAlphaEpisodes = 225000;
 
     static float Alpha(int episode)
     {
-        const float progress = static_cast<float>(episode) / kMaxEpisodes;
-        return kLearningRate * std::max(0.1f, 1.0f - progress);
+        const float progress = std::min(1.0f, static_cast<float>(episode) / kAlphaEpisodes);
+        return kAlphaStart - (kAlphaStart - kAlphaMin) * progress;
     }
 
     // ========================== EXPLORATION ==================

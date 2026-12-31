@@ -30,7 +30,7 @@ Code: `src/rl/dq/`. Parameters: `dqagent.hpp` (schedules), `dqagent.cpp` (networ
 | Parameter | Value | Why |
 |---|---|---|
 | `kGamma` | **0.97** per decision, shared with q (`reward.hpp`) | too low and the agent learns to hover, see below |
-| `kLearningRate` | 3e-4, linear decay to 10% | constant LR learned and then collapsed |
+| α | 3e-4 → 3e-5, linear over 225k episodes | constant LR learned and then collapsed |
 | `kBatchSize` | 32 | |
 | `kReplayCapacity` | 300,000 | 10k learned on fewer seeds |
 | `kWarmupSize` | 5,000 | removing it made 2 of 16 seeds fail |
