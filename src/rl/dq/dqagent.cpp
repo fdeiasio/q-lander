@@ -25,7 +25,7 @@ DQAgent::DQAgent()
     , adam_(net_.Parameters())
 {}
 
-std::size_t DQAgent::GreedyAction(const Lander& state)
+std::size_t DQAgent::GreedyAction(const Lander& state) const
 {
     NoGrad guard;
     
@@ -95,6 +95,8 @@ void DQAgent::Train(float alpha)
     const Var q     = Gather(net_.Forward(state), actions);
     const Var loss  = HuberLoss(q, targets);
 
+    // Backward sums the elementwise losses. Flat rescaling (sum versus mean)
+    // is not an issue here because Adam is resistant to flat gradient rescaling.
     loss.Backward();
 
     adam_.Step(alpha);

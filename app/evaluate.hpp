@@ -6,7 +6,7 @@
 
 // Same starts on every call, so successive validations are comparable
 template <class AgentT>
-float SuccessRate(AgentT& agent, RngStream stream, int episodes)
+float SuccessRate(const AgentT& agent, RngStream stream, int episodes)
 {
     Rng starts{stream};
     int wins = 0;

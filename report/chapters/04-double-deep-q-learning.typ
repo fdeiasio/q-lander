@@ -2,10 +2,10 @@
 
 == Overview
 
-Standard Q-Learning has two main problems: first of all, it cannot work with
-continuous states and needs discretizing; moreover a lot of weights aren't
-ever used (in our case, 61% of them are never updated). Deep Q-Learning
-@mnih2013atari solves both by replacing the table with a neural network
+Standard tabular Q-Learning requires discrete states. Tile Coding supports
+continuous states through linear function approximation, but its memory
+requirements grow with the number of dimensions and the tiling resolution.
+Deep Q-Learning @mnih2013atari instead replaces the table with a neural network
 $Q_theta (s, a)$, which takes the state as input and returns a value for each
 action.
 
@@ -20,10 +20,11 @@ The network is trained to bring $Q_theta (s_t, a_t)$ closer to a target $y_t$.
 Since consecutive states are similar and the target depends on the network
 itself, training is unstable. Two techniques are used to reduce this problem:
 - Replay memory @mnih2013atari: the last 300,000 transitions
-  $(s_t, a_t, R_(t+1), s_(t+1))$ are stored, and the network is trained on
-  random batches of 32;
+  $(s_t, a_t, R_(t+1), s_(t+1), d_t)$ are stored, where $d_t$ records whether
+  the next environment state is terminal, and the network is trained on random
+  batches of 32;
 - Target network @mnih2015human: the target is computed by a copy of the
-  network, $Q_(theta^-)$, updated only once every 4,000 decisions.
+  network, $Q_(theta^-)$, synchronized every 4,000 post-warmup decisions.
 
 Taking the maximum of $Q_(theta^-)$ as the target would overestimate the
 values, because the maximum also selects the positive errors. Double Deep
@@ -35,7 +36,7 @@ it with the other:
     op("argmax", limits: #true)_(a in A) Q_theta (s_(t+1), a))
 $]
 
-If $s_(t+1)$ is final, then $y_t = R_(t+1)$.
+If $d_t$ is true, then $y_t = R_(t+1)$.
 
 The loss is the Huber function @huber1964robust of the error
 $delta = Q_theta (s_t, a_t) - y_t$:
@@ -48,7 +49,8 @@ $delta = Q_theta (s_t, a_t) - y_t$:
 $]
 
 Its derivative is always in $[-1, 1]$, so a single large error cannot change
-the weights too much.
+the weights too much. The implementation sums the 32 elementwise losses; Adam
+is resistant to this flat rescaling.
 
 The weights are updated with Adam @kingma2015adam, which keeps a running mean
 $m$ and a running variance $v$ of the gradient $g$ of each weight:
@@ -104,20 +106,7 @@ takes one decision every 6 frames. The parameters are the following:
 \
 
 #figure(
-  table(
-    columns: 2,
-    align: (left, left),
-    stroke: none,
-    table.hline(stroke: 0.5pt),
-    [*Parameter*], [*Value*],
-    table.hline(stroke: 0.5pt),
-    [Discount factor $gamma$], [0.97],
-    [Learning rate $alpha$], [from 0.0005 to 0.00005, linear],
-    [Exploration $epsilon$], [from 1 to 0.001, exponential, in 40,000 episodes],
-    [Start of training], [after 5,000 decisions],
-    [Weights update], [every 4 decisions],
-    table.hline(stroke: 0.5pt),
-  ),
+  include "../figures/ddql-parameters.typ",
   caption: [Training parameters of Double Deep Q-Learning.],
 )
 
@@ -125,15 +114,15 @@ takes one decision every 6 frames. The parameters are the following:
 
 #figure(
   include "../figures/ddql-curve.typ",
-  caption: [Double Deep Q-Learning failure rate during training, with a linear (left) and a logarithmic (right) vertical axis.],
+  caption: [Double Deep Q-Learning failure rate during training, with a linear
+    (left) and a logarithmic (right) vertical axis.],
 )
 
 \
 
-The success rate goes above 95% for the first time after 8,000
-episodes, 10 times earlier than Q-Learning, but it is less stable: in the last
-10,000 episodes it is 98.4% on average. Repeating the training with 9 different
-seeds and keeping the best network of each run, the success rate is 99.8% on
-average and 99.2% in the worst case.
+Validation success first exceeds 95% at 8,000 episodes, compared with 80,000 for
+Q-Learning, but is less stable: the last ten validation checkpoints average
+94.22%. Across ten seeds, the selected checkpoints average 99.73% test success,
+with 98.43% in the worst case.
 
 \

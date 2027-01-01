@@ -1,6 +1,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 
 #include "evaluate.hpp"
 #include "rl/dq/dqagent.hpp"
@@ -61,8 +62,15 @@ int Train()
 
         const float validation = SuccessRate(agent, kStreamValidation, kValidationEpisodes);
         if (validation >= best) {
-            best = validation;
-            if (!agent.Save()) { std::fprintf(stderr, "cannot save %s\n", AgentT::kWeightsPath); }
+            try {
+                if (agent.Save()) {
+                    best = validation;
+                } else {
+                    std::fprintf(stderr, "cannot save %s\n", AgentT::kWeightsPath);
+                }
+            } catch (const std::filesystem::filesystem_error& error) {
+                std::fprintf(stderr, "cannot save %s: %s\n", AgentT::kWeightsPath, error.what());
+            }
         }
 
         PrintRow<AgentT>(episode, stats, validation);

@@ -3,8 +3,7 @@
 Random numbers are generated with SplitMix64 @steele2014splitmix. Its state is a
 single 64-bit integer, which is increased by a constant at each call; the output
 is obtained by mixing its bits with shifts, XORs and multiplications. It is fast
-and passes the common statistical tests, but it is not suitable for
-cryptography.
+and intended for noncryptographic use.
 
 The 64-bit output $r$ is converted in three ways:
 - Uniform real number in $[0, 1)$: the 24 highest bits of $r$ (the precision of

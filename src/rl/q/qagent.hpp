@@ -23,7 +23,7 @@ public:
 
     QAgent() : weights_(kNumActions * TileCoder::kNumTiles, 0.0f) {}
 
-    std::size_t GreedyAction(const Lander& state);
+    std::size_t GreedyAction(const Lander& state) const;
     std::size_t RandomAction();
     std::size_t ChooseAction(const Lander& state, float epsilon);
 
@@ -33,7 +33,7 @@ public:
     bool Load(const char* path = kWeightsPath);
 
 private:
-    const TileCoder::Tiles& TilesOf(const Lander& state);
+    const TileCoder::Tiles& TilesOf(const Lander& state) const;
     std::vector<float> QValues(const TileCoder::Tiles& tiles) const;
     float              QValue(const TileCoder::Tiles& tiles, std::size_t action) const;
 
@@ -41,6 +41,6 @@ private:
     Rng                rng_{kStreamAgent};
 
     // next state of one step is the state of the following one, so this saves two of three encodes
-    Lander             cachedLander_;
-    TileCoder::Tiles   cachedTiles_{};
+    mutable Lander           cachedLander_;
+    mutable TileCoder::Tiles cachedTiles_{};
 };

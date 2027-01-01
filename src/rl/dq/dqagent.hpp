@@ -24,7 +24,7 @@ public:
 
     DQAgent();
 
-    std::size_t GreedyAction(const Lander& state);
+    std::size_t GreedyAction(const Lander& state) const;
     std::size_t RandomAction();
     std::size_t ChooseAction(const Lander& state, float epsilon);
 

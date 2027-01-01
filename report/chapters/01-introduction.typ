@@ -18,8 +18,8 @@ graphical version was released in 1979 by Atari. @edwards2009lunar
 
 Due to their simplicity, these types of games have been used in the literature
 of reinforcement learning to benchmark and validate new algorithms. For
-example, Google DeepMind in 2013 introduced the first deep reinforcement
-learning algorithm and tested it on seven Atari games. @mnih2013atari In this
+example, Google DeepMind in 2013 popularized deep reinforcement learning
+with a Deep Q-Network evaluated on seven Atari games. @mnih2013atari In this
 project, two different reinforcement learning algorithms, Q-Learning and Double
 Deep Q-Learning, will be used to train an agent to play a version of the Lunar
 Lander game.

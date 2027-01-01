@@ -4,8 +4,9 @@
 #include <filesystem>
 
 #include "qagent.hpp"
+#include "shared/math.hpp"
 
-const TileCoder::Tiles& QAgent::TilesOf(const Lander& state)
+const TileCoder::Tiles& QAgent::TilesOf(const Lander& state) const
 {
     if (std::memcmp(&state, &cachedLander_, sizeof state) != 0) {
         cachedLander_ = state;
@@ -29,15 +30,10 @@ std::vector<float> QAgent::QValues(const TileCoder::Tiles& tiles) const
     return q;
 }
 
-std::size_t QAgent::GreedyAction(const Lander& state)
+std::size_t QAgent::GreedyAction(const Lander& state) const
 {
-    const auto  q    = QValues(TilesOf(state));
-    const float best = *std::max_element(q.begin(), q.end());
-
-    std::vector<std::size_t> ties(kNumActions);
-    std::size_t n = 0;
-    for (std::size_t a = 0; a < kNumActions; a++) { if (q[a] == best) { ties[n++] = a; } }
-    return ties[rng_.UniformInt(0, n)];
+    const auto q = QValues(TilesOf(state));
+    return Argmax(q.data(), q.size());
 }
 
 std::size_t QAgent::RandomAction()
@@ -73,14 +69,29 @@ void QAgent::Update(const Lander& state, std::size_t action, RewardFn reward, co
 
 bool QAgent::Save(const char* path) const
 {
-    std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+    const std::filesystem::path destination = path;
+    std::filesystem::path scratch = destination;
+    scratch += ".scratch";
 
-    FILE* f = std::fopen(path, "wb");
+    struct ScratchCleanup {
+        const std::filesystem::path& path;
+        ~ScratchCleanup() {
+            std::error_code error;
+            std::filesystem::remove(path, error);
+        }
+    } cleanup{scratch};
+
+    std::filesystem::create_directories(destination.parent_path());
+
+    FILE* f = std::fopen(scratch.c_str(), "wb");
     if (!f) { return false; }
 
     const std::size_t written = std::fwrite(weights_.data(), sizeof(float), weights_.size(), f);
-    std::fclose(f);
-    return written == weights_.size();
+    const bool closed = std::fclose(f) == 0;
+    if (written != weights_.size() || !closed) { return false; }
+
+    std::filesystem::rename(scratch, destination);
+    return true;
 }
 
 bool QAgent::Load(const char* path)

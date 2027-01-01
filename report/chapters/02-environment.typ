@@ -8,8 +8,9 @@ sprites and physics. The game has been developed using raylib @raylib, a simple
 C library for video game programming.
 
 The game is won by landing on the pad while being upright and without too much
-velocity. The game is lost by either crashing (landing too quickly or at an
-angle), going out of bounds or running out of fuel.
+velocity. The game is lost by touching down outside the pad, touching down too
+quickly or at an excessive angle, or leaving the screen. Running out of fuel
+disables the engine, but does not end the episode.
 
 \
 
@@ -49,13 +50,14 @@ is not part of the state.
 
 Before being given to the agent, the state is transformed in two ways. First,
 $x$ is replaced by the predicted landing offset (the distance from the pad at
-which the lander would touch the ground if it stopped thrusting). Then, all the
-variables are warped with a square root, which gives a greater resolution to
-the states near the ideal landing, where more control is needed.
+which the lander would touch the ground if it stopped thrusting), and $y$ by
+the height above the ground. Then, all the variables are warped with a square
+root, which gives a greater resolution to the states near the ideal landing,
+where more control is needed.
 
-The starting state is randomized from a pool of possible values of $x$ and $y$
-(the other variables are set to 0). For a more detailed look into the RNG
-see @rng.
+The starting state has $x in [200, 1720]$ and $y in [100, 400]$, with zero
+velocities, zero angle and 800 units of fuel. For a more detailed look into the
+RNG see @rng.
 
 == Reward
 
@@ -73,11 +75,13 @@ in the following way:
     - lambda_3 * abs(theta)
 $]
 
-where $lambda_1$, $lambda_2$ and $lambda_3$ are positive weights. 
+where $lambda_1$, $lambda_2$ and $lambda_3$ are positive weights. Terminal
+states have zero potential.
 
 Two corrections are then applied to the total reward function:
-- A small penalty $c$ is given to each reward to penalize doing nothing;
-- A term to reward victory (+10), or penalize crashes (-10).
+- A small penalty $c$ is applied on every decision to encourage shorter
+  episodes;
+- A term to reward victory (+10) and penalize every loss (-10).
 
 The full reward function has the following form:
 
@@ -85,7 +89,7 @@ The full reward function has the following form:
   R(s, s') = cases(
     gamma * Phi(s') - Phi(s) - c      & "in normal conditions",
     gamma * Phi(s') - Phi(s) - c + 10 & "if the lander wins",
-    gamma * Phi(s') - Phi(s) - c - 10 & "if the lander crashes",
+    gamma * Phi(s') - Phi(s) - c - 10 & "if the lander loses",
     
   )
 $]

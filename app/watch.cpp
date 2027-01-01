@@ -27,7 +27,7 @@ int Watch()
 
         if (lander.IsFinished() && IsKeyPressed(KEY_SPACE)) [[unlikely]] {
             lander = RandomLander(landerRng);
-            continue;
+            input = {};
         }
 
         lander.Update(input);

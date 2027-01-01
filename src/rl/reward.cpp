@@ -12,6 +12,9 @@ constexpr float kShapeAngle  =  0.2f;
 
 static float Potential(const Lander& l)
 {
+    // For optimality, potential has to be 0 in all terminal states
+    if (l.IsFinished()) { return 0.0f; }
+
     const float dx   = l.x - kPadCenter;
     const float d    = std::hypot(dx, l.y - kGroundHeight) / kWorldWidth;
     const float v    = std::hypot(l.vx, l.vy) / kMaxSpeed;

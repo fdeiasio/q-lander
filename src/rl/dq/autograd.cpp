@@ -54,7 +54,7 @@ Var Add(Var a, Var b) {
 }
 
 Var MatMul(Var W, Var x) {
-    const size_t cols = x.Value().size();
+    const size_t cols = x.Value().size();       assert(cols != 0);
     const size_t rows = W.Value().size() / cols;
 
     assert(rows * cols == W.Value().size());
@@ -137,8 +137,8 @@ static void LinearBackward(const float* W, const float* x, const float* dy,
 }
 
 Var Linear(Var W, Var x, Var b) {
-    const std::size_t rows    = b.Value().size();
-    const std::size_t cols    = W.Value().size() / rows;
+    const std::size_t rows    = b.Value().size();        assert(rows != 0);
+    const std::size_t cols    = W.Value().size() / rows; assert(cols != 0);
     const std::size_t batches = x.Value().size() / cols;
     assert(rows * cols    == W.Value().size());
     assert(cols * batches == x.Value().size());
@@ -166,6 +166,7 @@ Var Linear(Var W, Var x, Var b) {
 }
 
 Var Gather(Var a, std::vector<std::size_t> index) {
+    const std::size_t size = index.size(); assert(size != 0);
     const std::size_t cols = a.Value().size() / index.size();
 
     for (auto& i : index) 

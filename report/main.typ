@@ -37,7 +37,7 @@
 
 The aim of this project is to train a reinforcement learning agent to play a
 variant of the Lunar Lander game. To do this, two different algorithms have
-been used: standard tabular Q-Learning and Double Deep Q-Learning. After
+been used: Q-Learning with tile coding and Double Deep Q-Learning. After
 discussing the implementation details of each, the focus will shift to the
 performance difference between the two.
 

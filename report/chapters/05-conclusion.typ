@@ -1,24 +1,11 @@
 = Conclusion
 
 Both algorithms solve the game. To compare them, the training has been repeated
-with 9 different seeds, and the agent with the best validation result of each
+with ten seeds (42--51), and the agent with the best validation result of each
 run has been tested on 20,000 new episodes:
 
 #figure(
-  table(
-    columns: 3,
-    align: (left, right, right),
-    stroke: none,
-    table.hline(stroke: 0.5pt),
-    [], [*Q-Learning*], [*Double Deep Q-Learning*],
-    table.hline(stroke: 0.5pt),
-    [Average success rate], [99.9%], [99.8%],
-    [Worst success rate], [99.8%], [99.2%],
-    [Weights], [5,668,704], [4,934],
-    [Training decisions], [62 million], [4 million],
-    [Training time], [15 s], [50 s],
-    table.hline(stroke: 0.5pt),
-  ),
+  include "../figures/comparison.typ",
   caption: [Comparison between the two algorithms.],
 )
 

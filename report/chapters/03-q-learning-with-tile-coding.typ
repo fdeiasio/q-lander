@@ -31,7 +31,8 @@ Both the action space and state space in standard Q-Learning have to be
 discrete. This is a problem in many applications (such as our case) where one
 of the two is continuous. Various solutions could be implemented to solve this,
 among them we have Self-Organizing Maps @kohonen1982som. However, in this case,
-the proposed algorithm is Tile Coding @sutton2018rl[Section 9.5.4].
+the proposed algorithm is Tile Coding @sutton2018rl[Section 9.5.4] as a linear
+function approximator.
 
 Tile Coding works in the following way: we first discretize the state space by
 dividing each feature into $n$ parts, creating a grid; then, we overlap $k$ of
@@ -75,7 +76,7 @@ correction is shared equally between the $k$ active tiles.
 
 == Training and Results
 
-The agent has been trained for 1 million episodes, which took about 15 seconds.
+The agent has been trained for 1 million episodes, which took about 16 seconds.
 During training $epsilon$ decayed exponentially from 1 to 0.001 in the first 
 200,000 episodes, then remained constant; a linear decay from 0.5 to 0.001 over
 the whole run has been chosen instead for the learning rate.
@@ -86,18 +87,18 @@ The curves below describe an example of the training results.
 
 #figure(
   include "../figures/q-learning-curve.typ",
-  caption: [Q-Learning failure rate during training, with a linear (left) and a logarithmic (right) vertical axis.],
+  caption: [Q-Learning failure rate during training, with a linear (left) and
+    a logarithmic (right) vertical axis.],
 )
 
 \
 
-The orange line represents the failure rate during training, while the blue one is for 
-the validation results, which have been acquired by testing the agent every 
-10,000 episodes with unseen starting positions.
+The orange line represents the failure rate during training, while the blue one
+is for the validation results, acquired every 10,000 episodes on 2,000 starts
+from a separate validation stream.
 
-For the first 60,000 episodes the agent almost always fails, because it is 
-still exploring and its Q-values are inaccurate. It improves suddenly around 
-100,000 episodes and the failure rate stays below 1% for the rest of the run. 
-On the last episodes, the success rate is around 99.90%.
+Validation success first exceeds 95% at 80,000 episodes and averages 99.82% over
+the last ten checkpoints. Across ten seeds, the selected checkpoints average
+99.89% test success, with 99.73% in the worst case.
 
 \
