@@ -6,10 +6,10 @@ A Double DQN agent in C++17 with a from-scratch autograd engine and no machine l
 
 | Agent | Test success | Parameters | Training |
 |---|---|---|---|
-| Double DQN | 99.17–100% (9 seeds) | 4,934 | 60k episodes, about 55 seconds |
-| Q-learning with tile coding | 99.8–99.9% | 5.7 million | 1M episodes, about 20 seconds |
+| Double DQN | 99.17–100% (9 seeds) | 4,934 | 60k episodes, about 50 seconds |
+| Q-learning with tile coding | 99.8–99.9% | 5.7 million | 1M episodes, about 15 seconds |
 
-Success is measured on 20,000 starts never used in training. Times are for one core of a Ryzen 7 7735HS.
+Success is measured on 20,000 starts never used in training. Times are for one core of a Ryzen 7 7735HS, without the validation runs.
 
 ## Try it
 
@@ -44,7 +44,7 @@ loss.Backward();                                    // fills w.Grad(), b.Grad(),
 
 ## Report
 
-The details are in the [report](report/main.pdf): the environment, both algorithms, training and results. It is still being written: the Double DQN chapter, with autograd and performance, comes next.
+The details are in the [report](report/main.pdf): the environment, both algorithms, training and results.
 
 Made for the Fundamentals of Neural Networks course (Prof. Buttazzo) at Sant'Anna School of Advanced Studies.
 

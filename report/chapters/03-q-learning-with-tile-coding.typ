@@ -91,7 +91,7 @@ The curves below describe an example of the training results.
 
 \
 
-The blue line represents the failure rate during training, while the orange one is for 
+The orange line represents the failure rate during training, while the blue one is for 
 the validation results, which have been acquired by testing the agent every 
 10,000 episodes with unseen starting positions.
 
